@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +34,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import com.example.guitarmate.ui.theme.GuitarMateTheme
+import com.example.guitarmate.ChordDatabase
 
 data class SongMetadata(
     val name: String = "",
@@ -88,6 +84,107 @@ fun EditPreview(){
 @Preview(name="Preview")
 fun PreviewModePreview(){
     PresentActivity(inPreviewModeDefault = true)
+}
+
+@Composable
+fun ChordDebugView(modifier: Modifier = Modifier) {
+    val pureVoicings = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = false)
+    val withInversions = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = true)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = "C Major Voicings (Root only)",
+            fontSize = 18.sp,
+            color = Color(0xFF333333),
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+        pureVoicings.forEach { voicing ->
+            Text(
+                text = voicing,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 14.sp,
+                color = Color(0xFF555555))
+        }
+
+        Text(
+            text = "C Major Voicings (Root or Fifth)",
+            fontSize = 18.sp,
+            color = Color(0xFF333333),
+            modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
+        )
+        withInversions.forEach { voicing ->
+            Text(
+                text = voicing,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 14.sp,
+                color = Color(0xFF555555))
+        }
+    }
+}
+
+@Composable
+@Preview(name="Chord Debug")
+fun ChordDebugPreview() {
+    GuitarMateTheme {
+        ChordDebugView()
+    }
+}
+
+fun voicingStringToList(voicingString: String): List<Int> {
+    return voicingString.map { char ->
+        when (char) {
+            'X' -> -1
+            else -> char.toString().toIntOrNull() ?: -1
+        }
+    }
+}
+
+@Composable
+fun ChordDiagramPreview(modifier: Modifier = Modifier) {
+    val pureVoicings = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = false)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.White)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "C Major - First Voicing",
+            fontSize = 20.sp,
+            color = Color(0xFF333333),
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        if (pureVoicings.isNotEmpty()) {
+            val firstVoicing = voicingStringToList(pureVoicings[0])
+            ChordDiagramView(firstVoicing)
+
+            Text(
+                text = pureVoicings[0],
+                fontFamily = FontFamily.Monospace,
+                fontSize = 16.sp,
+                color = Color(0xFF555555),
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+@Preview(name="Chord Diagram")
+fun ChordDiagramPreviewPreview() {
+    GuitarMateTheme {
+        ChordDiagramPreview()
+    }
 }
 
 
@@ -227,42 +324,69 @@ fun PresentActivity(modifier: Modifier = Modifier, inPreviewModeDefault: Boolean
 
     // Open file dialog
     if (showOpenDialog && !isInPreview && songsDir != null) {
-        AlertDialog(
-            onDismissRequest = { showOpenDialog = false },
-            title = { Text("Open File") },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (availableFiles.isEmpty()) {
-                        Text("No files found")
-                    } else {
-                        availableFiles.forEach { file ->
-                            Button(
-                                onClick = {
-                                    try {
-                                        val contents = java.io.File(songsDir, file).readBytes().decodeToString()
-                                        filename = file
-                                        fileContents = contents
-                                        showOpenDialog = false
-                                    } catch (e: Exception) {
-                                        e.printStackTrace()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(file)
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Transparent)
+                .clickable { showOpenDialog = false },
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .clickable(enabled = false) {},
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = Color.White
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = "Open File",
+                        fontSize = 18.sp,
+                        color = Color(0xFF333333),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp)
+                    )
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        if (availableFiles.isEmpty()) {
+                            Text("No files found")
+                        } else {
+                            availableFiles.forEach { file ->
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val contents = java.io.File(songsDir, file).readBytes().decodeToString()
+                                            filename = file
+                                            fileContents = contents
+                                            showOpenDialog = false
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp)
+                                ) {
+                                    Text(file)
+                                }
                             }
                         }
                     }
-                }
-            },
-            confirmButton = {
-                Button(onClick = { showOpenDialog = false }) {
-                    Text("Cancel")
+                    Button(
+                        onClick = { showOpenDialog = false },
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(top = 16.dp)
+                    ) {
+                        Text("Cancel")
+                    }
                 }
             }
-        )
+        }
     }
 
     // Chord browser sheet
@@ -337,7 +461,7 @@ fun FileContentsPreviewView(
     }
 }
 
-fun PrepareChord(chord: String): String {
+fun prepareChord(chord: String): String {
     return if (chord.endsWith("7")) {
         chord.dropLast(1) + "⁷"
     } else {
@@ -369,7 +493,7 @@ fun RenderLineWithChords(line: String, onChordClick: (String) -> Unit = {}) {
             parts.forEach { (text, isChord) ->
                 if (isChord) {
                     Text(
-                        text = PrepareChord(text),
+                        text = prepareChord(text),
                         fontSize = 13.sp,
                         color = Color(0xFF0066CC),
                         fontFamily = FontFamily.Monospace,
@@ -392,37 +516,33 @@ fun RenderLineWithChords(line: String, onChordClick: (String) -> Unit = {}) {
 
 @Composable
 fun ChordBrowserSheet(chord: String, onDismiss: () -> Unit) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    androidx.compose.foundation.layout.Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { onDismiss() },
+        contentAlignment = Alignment.BottomCenter
     ) {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable { onDismiss() },
-            contentAlignment = Alignment.BottomCenter
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.95f),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            color = Color(0xFFF5F5F5)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(0.95f),
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                color = Color.White
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                Text(
+                    text = prepareChord(chord),
+                    fontSize = 24.sp,
+                    color = Color(0xFF333333),
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = PrepareChord(chord),
-                        fontSize = 24.sp,
-                        color = Color(0xFF333333),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp)
-                    )
-                }
+                        .padding(bottom = 16.dp)
+                )
             }
         }
     }

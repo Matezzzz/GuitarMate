@@ -4,7 +4,9 @@
       "Bash(rtk grep *)",
       "Bash(rtk find *)",
       "Bash(./gradlew compileDebugKotlin --stacktrace)",
-      "Bash(./gradlew build *)"
+      "Bash(./gradlew build *)",
+      "mcp__ide__getDiagnostics",
+      "Bash(./gradlew test *)"
     ]
   }
 }

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This is an android studio Kotlin application using Compose. Most of the functionality is present in the MainActivity file.
+This is an android studio Kotlin application using Compose. Most of the functionality is present in the @app/src/main/java/com/example/MainActivity.kt file.
 
 
 ## Main UI Composables
