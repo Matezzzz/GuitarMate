@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rtk grep *)",
+      "Bash(rtk find *)",
+      "Bash(./gradlew compileDebugKotlin --stacktrace)",
+      "Bash(./gradlew build *)"
+    ]
+  }
+}
