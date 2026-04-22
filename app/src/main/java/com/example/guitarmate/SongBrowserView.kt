@@ -2,11 +2,14 @@ package com.example.guitarmate
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +26,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
@@ -52,6 +57,7 @@ fun SongBrowserView(
         mutableStateOf(songFiles.map { it.name }.sorted())
     }
     var selectedFiles by remember { mutableStateOf(setOf<String>()) }
+    var showNewSongDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -121,13 +127,19 @@ fun SongBrowserView(
             }
         }
 
-        // Bottom bar with delete button
+        // Bottom bar with buttons
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Button(
+                onClick = { showNewSongDialog = true },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("New Song")
+            }
             Button(
                 onClick = {
                     selectedFiles.forEach { filename ->
@@ -146,6 +158,18 @@ fun SongBrowserView(
                 Text("Delete selected")
             }
         }
+    }
+
+    if (showNewSongDialog) {
+        NewSongDialog(
+            songsDir = songsDir,
+            onDismiss = { showNewSongDialog = false },
+            onSongCreated = { filename, contents ->
+                files = songsDir.listFiles()?.map { it.name }?.sorted() ?: emptyList()
+                onFileOpen(filename, contents)
+                showNewSongDialog = false
+            }
+        )
     }
 }
 
@@ -218,5 +242,145 @@ private fun SongBrowserItem(
             color = Color(0xFF333333),
             modifier = Modifier.weight(1f)
         )
+    }
+}
+
+@Composable
+private fun NewSongDialog(
+    songsDir: File,
+    onDismiss: () -> Unit,
+    onSongCreated: (filename: String, contents: String) -> Unit
+) {
+    var songName by remember { mutableStateOf("") }
+    var artistName by remember { mutableStateOf("") }
+    var isVisible by remember { mutableStateOf(true) }
+
+    val scrimAlpha by animateFloatAsState(if (isVisible) 1f else 0f, label = "scrimAlpha")
+    val offsetY by animateDpAsState(if (isVisible) 0.dp else 100.dp, label = "offsetY")
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.5f * scrimAlpha))
+            .clickable(enabled = isVisible) {
+                isVisible = false
+            },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Surface(
+            modifier = Modifier.offset(y = offsetY),
+            color = Color.White,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Create New Song",
+                    fontSize = 18.sp,
+                    color = Color(0xFF333333)
+                )
+
+                Column {
+                    Text(
+                        text = "Song Name",
+                        fontSize = 12.sp,
+                        color = Color(0xFF888888),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    BasicTextField(
+                        value = songName,
+                        onValueChange = { songName = it },
+                        textStyle = TextStyle(
+                            fontSize = 14.sp,
+                            color = Color(0xFF333333)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFF5F5F5), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .padding(12.dp)
+                    )
+                }
+
+                Column {
+                    Text(
+                        text = "Artist Name",
+                        fontSize = 12.sp,
+                        color = Color(0xFF888888),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    BasicTextField(
+                        value = artistName,
+                        onValueChange = { artistName = it },
+                        textStyle = TextStyle(
+                            fontSize = 14.sp,
+                            color = Color(0xFF333333)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFF5F5F5), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .padding(12.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            isVisible = false
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Cancel")
+                    }
+                    Button(
+                        onClick = {
+                            if (songName.isNotBlank()) {
+                                val baseFilename = songName
+                                    .replace(Regex("[^A-Za-z0-9 _-]"), "")
+                                    .trim()
+                                    .replace(" ", "_")
+                                var filename = "$baseFilename.gmd"
+                                var counter = 1
+                                while (File(songsDir, filename).exists()) {
+                                    filename = "$baseFilename" + "_" + counter + ".gmd"
+                                    counter++
+                                }
+
+                                val contents = buildString {
+                                    appendLine("#Name:$songName")
+                                    appendLine("#Artist:$artistName")
+                                    appendLine("#")
+                                }
+
+                                try {
+                                    File(songsDir, filename).writeBytes(contents.toByteArray())
+                                    onSongCreated(filename, contents)
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                }
+                            }
+                        },
+                        enabled = songName.isNotBlank(),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Create")
+                    }
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(isVisible) {
+        if (!isVisible) {
+            onDismiss()
+        }
     }
 }
