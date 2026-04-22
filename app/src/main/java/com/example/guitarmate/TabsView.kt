@@ -2,6 +2,7 @@ package com.example.guitarmate
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -21,29 +22,179 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.guitarmate.chords.ChordDatabase
+import com.example.guitarmate.chords.prepareChord
+
+data class ChordBlock(
+    val positions: List<Int>,
+    val frets: List<Pair<Int, Char>>,
+    val chordName: String?
+)
+
+fun identifyChordBlocks(fretsByPosition: Map<Int, List<Pair<Int, Char>>>): List<ChordBlock> {
+    val groupedPositions = fretsByPosition.filter { it.value.size > 1 }.keys.sorted()
+    if (groupedPositions.isEmpty()) return emptyList()
+
+    val blocks = mutableListOf<ChordBlock>()
+    var currentBlock = mutableListOf<Int>()
+
+    for (pos in groupedPositions) {
+        if (currentBlock.isEmpty() || pos == currentBlock.last() + 1) {
+            currentBlock.add(pos)
+        } else {
+            if (currentBlock.isNotEmpty()) {
+                blocks.add(createChordBlock(currentBlock, fretsByPosition))
+            }
+            currentBlock = mutableListOf(pos)
+        }
+    }
+
+    if (currentBlock.isNotEmpty()) {
+        blocks.add(createChordBlock(currentBlock, fretsByPosition))
+    }
+
+    return blocks
+}
+
+fun createChordBlock(positions: List<Int>, fretsByPosition: Map<Int, List<Pair<Int, Char>>>): ChordBlock {
+    val allFrets = positions.flatMap { pos -> fretsByPosition[pos] ?: emptyList() }
+    val voicing = MutableList(6) { -1 }
+
+    allFrets.forEach { (stringIndex, fretChar) ->
+        val fretValue = fretChar.toString().toIntOrNull() ?: return@forEach
+        if (fretValue > voicing[stringIndex]) {
+            voicing[stringIndex] = fretValue
+        }
+    }
+
+    val chordName = try {
+        ChordDatabase.identifyChordFromVoicing(voicing.reversed())
+    } catch (e: Exception) {
+        null
+    }
+
+    return ChordBlock(positions, allFrets, chordName)
+}
 
 @Composable
 fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
+    val cleanLines = tabsLines.map { it.removePrefix("-") }
+    val fretsByPosition = mutableMapOf<Int, MutableList<Pair<Int, Char>>>()
+
+    cleanLines.forEachIndexed { lineIndex, line ->
+        line.withIndex().forEach { (charPos, fret) ->
+            if (fret != ' ' && fret != '-') {
+                fretsByPosition.getOrPut(charPos) { mutableListOf() }.add(lineIndex to fret)
+            }
+        }
+    }
+
+    val chordBlocks = identifyChordBlocks(fretsByPosition)
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(Color(0xFFF5F5F5), shape = RoundedCornerShape(8.dp))
             .padding(vertical = 12.dp, horizontal = 12.dp)
-            .horizontalScroll(rememberScrollState())
     ) {
-        tabsLines.forEach { line ->
-            TabsStringLine(line)
+        Box(
+            modifier = Modifier.horizontalScroll(scrollState)
+        ) {
+            Column {
+                if (chordBlocks.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier.height(32.dp)
+                    ) {
+                        chordBlocks.forEach { block ->
+                            if (block.chordName != null) {
+                                val startPosPx = (block.positions.minOrNull()!! * 24).dp
+
+                                Box(
+                                    modifier = Modifier
+                                        .width(24.dp)
+                                        .height(32.dp)
+                                        .absoluteOffset(x = startPosPx),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = prepareChord(block.chordName),
+                                        fontSize = 11.sp,
+                                        color = Color(0xFF0066CC),
+                                        fontFamily = FontFamily.Monospace,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
+                                            .padding(vertical = 2.dp, horizontal = 4.dp)
+                                            .graphicsLayer(rotationZ = 90f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                tabsLines.forEachIndexed { lineIndex, line ->
+                    TabsStringLine(line, lineIndex, fretsByPosition)
+                }
+            }
+
+            fretsByPosition.forEach { (charPos, fretsAtPos) ->
+                if (fretsAtPos.size > 1) {
+                    val offsetDp = (charPos * 24).dp
+                    val firstLineIndex = fretsAtPos.minOf { it.first }
+                    val lastLineIndex = fretsAtPos.maxOf { it.first }
+                    val heightDp = 24.dp + ((lastLineIndex - firstLineIndex) * 24).dp
+                    val topOffsetDp = if (chordBlocks.isNotEmpty()) {
+                        (firstLineIndex * 24 + 32).dp
+                    } else {
+                        (firstLineIndex * 24).dp
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(0.dp, 0.dp, 6.dp, 6.dp),
+                        color = Color(0xFF6B7FE8),
+                        modifier = Modifier
+                            .width(20.dp)
+                            .height(heightDp)
+                            .absoluteOffset(x = offsetDp, y = topOffsetDp),
+                        shadowElevation = 2.dp
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            fretsAtPos.forEach { (_, fretChar) ->
+                                Text(
+                                    text = fretChar.toString(),
+                                    fontSize = 14.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    fontFamily = FontFamily.Monospace,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-fun TabsStringLine(line: String) {
+fun TabsStringLine(
+    line: String,
+    lineIndex: Int = 0,
+    fretsByPosition: Map<Int, List<Pair<Int, Char>>> = emptyMap()
+) {
     val cleanLine = line.removePrefix("-")
     val hasNotes = cleanLine.any { it != ' ' && it != '-' }
     val lineHeight = if (hasNotes) 24.dp else 10.dp
@@ -68,30 +219,33 @@ fun TabsStringLine(line: String) {
                 if (fret == ' ' || fret == '-') { return@forEach }
 
                 val offsetDp = (charPos * 24).dp
+                val fretsAtPos = fretsByPosition[charPos] ?: emptyList()
+                val isGrouped = fretsAtPos.size > 1
 
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xFF777777),
-                    modifier = Modifier
-                        .size(20.dp)
-                        .align(Alignment.CenterStart)
-                        .absoluteOffset(x = offsetDp)
-                        ,
-                    shadowElevation = 2.dp
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                if (!isGrouped) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF777777),
+                        modifier = Modifier
+                            .size(20.dp)
+                            .align(Alignment.CenterStart)
+                            .absoluteOffset(x = offsetDp),
+                        shadowElevation = 2.dp
                     ) {
-                        Text(
-                            text = fret.toString(),
-                            fontSize = 14.sp,
-                            lineHeight = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            fontFamily = FontFamily.Monospace,
-                            textAlign = TextAlign.Center
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = fret.toString(),
+                                fontSize = 14.sp,
+                                lineHeight = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                fontFamily = FontFamily.Monospace,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
