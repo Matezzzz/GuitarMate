@@ -106,7 +106,7 @@ data class Suggestion(val label: String, val insertText: String, val cursorOffse
 fun buildSuggestions(fileContents: String): List<Suggestion> {
     val suggestions = mutableListOf<Suggestion>()
 
-    suggestions.add(Suggestion("🎸 Tab", "\n```\n---------0--0--0--0\n-------2--2--2--2--3\n-----2--2--0--2-----\n---0--3--2--2--3-----\n-----3--3--2--3-----\n---------0--0--0--0--\n```"))
+    suggestions.add(Suggestion("🎸 Tab", "\n```\n-\n-\n-\n-\n-\n-\n```"))
 
     val chordRegex = """\[([^\]]+)\]""".toRegex()
     val foundChords = chordRegex.findAll(fileContents)
