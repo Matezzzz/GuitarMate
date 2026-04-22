@@ -49,19 +49,35 @@ sealed class Screen {
 
 data class SongMetadata(
     val name: String = "",
-    val artist: String = ""
+    val artist: String = "",
+    val capo: Int? = null
 )
 
 fun extractMetadata(fileContents: String): SongMetadata {
     var name = ""
     var artist = ""
+    var capo: Int? = null
     fileContents.split("\n").forEach { line ->
         when {
             line.startsWith("#Name:") -> name = line.substringAfter("#Name:").trim()
             line.startsWith("#Artist:") -> artist = line.substringAfter("#Artist:").trim()
+            line.startsWith("#Capo:") -> {
+                val capoStr = line.substringAfter("#Capo:").trim()
+                capo = capoStr.toIntOrNull()
+            }
         }
     }
-    return SongMetadata(name, artist)
+    return SongMetadata(name, artist, capo)
+}
+
+fun getOrdinalSuffix(num: Int): String {
+    return when {
+        num % 100 in 11..13 -> "${num}th"
+        num % 10 == 1 -> "${num}st"
+        num % 10 == 2 -> "${num}nd"
+        num % 10 == 3 -> "${num}rd"
+        else -> "${num}th"
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -253,6 +269,13 @@ fun PresentActivity(
                                 color = Color(0xFF00729D),
                             )
                         }
+                    }
+                    if (songMetadata.capo != null) {
+                        Text(
+                            text = "Capo: ${getOrdinalSuffix(songMetadata.capo)} fret",
+                            fontSize = 12.sp,
+                            color = Color(0xFF666666)
+                        )
                     }
                 }
             }
