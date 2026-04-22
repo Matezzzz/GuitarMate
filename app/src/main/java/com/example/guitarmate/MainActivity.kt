@@ -235,7 +235,7 @@ fun PresentActivity(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(Color(0xFFF5F5F5))
                 .padding(12.dp, 40.dp, 12.dp, 0.dp)
         ) {
             Row(
