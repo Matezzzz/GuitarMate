@@ -43,7 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.runtime.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.guitarmate.chords.ChordBrowserSheet
 import com.example.guitarmate.ui.theme.GuitarMateTheme
 
@@ -286,29 +286,16 @@ fun PresentActivity(
         }
 
         // Buttons row
-        Row(
+        Button(
+            onClick = {
+                onSave(filename, currentContents)
+                isPreviewMode = !isPreviewMode
+            },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Button(
-                onClick = {
-                    onSave(filename, currentContents)
-                    isPreviewMode = !isPreviewMode
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(if (isPreviewMode) "Edit" else "Preview")
-            }
-            Button(
-                onClick = {
-                    onSave(filename, currentContents)
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Save")
-            }
+            Text(if (isPreviewMode) "Edit" else "Preview")
         }
     }
 
