@@ -40,6 +40,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.LocalLifecycleOwner
 import com.example.guitarmate.chords.ChordBrowserSheet
 import com.example.guitarmate.ui.theme.GuitarMateTheme
 
@@ -192,6 +196,25 @@ fun PresentActivity(
         extractMetadata(currentContents)
     }
 
+    DisposableEffect(Unit) {
+        onDispose {
+            onSave(filename, currentContents)
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                onSave(filename, currentContents)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -209,7 +232,10 @@ fun PresentActivity(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = {
+                    onSave(filename, currentContents)
+                    onBack()
+                }) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
@@ -267,7 +293,10 @@ fun PresentActivity(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Button(
-                onClick = { isPreviewMode = !isPreviewMode },
+                onClick = {
+                    onSave(filename, currentContents)
+                    isPreviewMode = !isPreviewMode
+                },
                 modifier = Modifier.weight(1f)
             ) {
                 Text(if (isPreviewMode) "Edit" else "Preview")
