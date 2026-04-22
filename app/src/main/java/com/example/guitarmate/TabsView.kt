@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.guitarmate.chords.ChordDatabase
@@ -129,6 +130,8 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                         color = Color(0xFF0066CC),
                                         fontFamily = FontFamily.Monospace,
                                         textAlign = TextAlign.Center,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Clip,
                                         modifier = Modifier
                                             .width(20.dp)
                                             .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
