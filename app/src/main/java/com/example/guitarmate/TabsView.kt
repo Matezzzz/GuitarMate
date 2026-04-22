@@ -119,7 +119,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
                                 Box(
                                     modifier = Modifier
-                                        .width(20.dp)
+                                        .width(32.dp)
                                         .height(48.dp)
                                         .absoluteOffset(x = startPosPx),
                                     contentAlignment = Alignment.BottomCenter
@@ -133,7 +133,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                         maxLines = 1,
                                         overflow = TextOverflow.Clip,
                                         modifier = Modifier
-                                            .width(20.dp)
+                                            .width(32.dp)
                                             .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
                                             .padding(vertical = 2.dp, horizontal = 2.dp)
                                             .graphicsLayer(rotationZ = 90f)
