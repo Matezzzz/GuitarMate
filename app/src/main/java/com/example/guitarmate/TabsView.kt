@@ -120,8 +120,9 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                 Box(
                                     modifier = Modifier
                                         .width(20.dp)
+                                        .height(48.dp)
                                         .absoluteOffset(x = startPosPx),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.BottomCenter
                                 ) {
                                     Text(
                                         text = prepareChord(block.chordName),
