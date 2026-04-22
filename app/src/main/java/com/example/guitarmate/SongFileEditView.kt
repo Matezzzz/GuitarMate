@@ -34,7 +34,7 @@ fun FileContentsEditView(
     onContentChange: (String) -> Unit = {}
 ) {
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(normalizeTabBlocks(fileContents)))
+        mutableStateOf(TextFieldValue(fileContents))
     }
 
     val cursorPos = textFieldValue.selection.start
@@ -83,13 +83,14 @@ fun FileContentsEditView(
         BasicTextField(
             value = textFieldValue,
             onValueChange = { newValue ->
-                val normalized = normalizeTabBlocks(newValue.text)
+                val shouldNormalize = newValue.text.length > textFieldValue.text.length
+                val content = if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
                 val newCursorPos = newValue.selection.start
                 textFieldValue = TextFieldValue(
-                    normalized,
-                    TextRange(newCursorPos.coerceAtMost(normalized.length))
+                    content,
+                    TextRange(newCursorPos.coerceAtMost(content.length))
                 )
-                onContentChange(normalized)
+                onContentChange(content)
             },
             textStyle = androidx.compose.ui.text.TextStyle(
                 fontFamily = FontFamily.Monospace,
