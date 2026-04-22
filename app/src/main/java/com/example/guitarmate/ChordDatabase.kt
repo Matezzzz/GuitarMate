@@ -1,7 +1,7 @@
 package com.example.guitarmate
 
 object ChordDatabase {
-    private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+    //private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
     fun noteOffset(note: String): Int {
         val normalized = note.uppercase().trim()
@@ -109,7 +109,7 @@ object ChordDatabase {
             }
         }
 
-        return validVoicings
+        return filterRedundantVoicings(validVoicings).sortedBy { it.filter { offset -> offset != -1}.min() }
     }
 
     fun findMajorChordVoicings(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<List<Int>> {
@@ -184,29 +184,10 @@ object ChordDatabase {
         return voicing.joinToString("") { fret ->
             when {
                 fret == -1 -> "X"
-                else -> fret.toString()
+                fret < 10 -> fret.toString()
+                else -> ('A' + fret - 9).toString()
             }
         }
-    }
-
-    fun getChordVoicingsFormatted(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<String> {
-        return findMajorChordVoicings(chordRoot, includeFifthInversions, maxFrets).map { voicingToString(it) }
-    }
-
-    fun getMajorChordVoicingsFormatted(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<String> {
-        return findMajorChordVoicings(chordRoot, includeFifthInversions, maxFrets).map { voicingToString(it) }
-    }
-
-    fun getMinorChordVoicingsFormatted(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<String> {
-        return findMinorChordVoicings(chordRoot, includeFifthInversions, maxFrets).map { voicingToString(it) }
-    }
-
-    fun getSeventhChordVoicingsFormatted(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<String> {
-        return findSeventhChordVoicings(chordRoot, includeFifthInversions, maxFrets).map { voicingToString(it) }
-    }
-
-    fun getMinorSeventhChordVoicingsFormatted(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<String> {
-        return findMinorSeventhChordVoicings(chordRoot, includeFifthInversions, maxFrets).map { voicingToString(it) }
     }
 
     private fun isValidVoicing(
@@ -245,5 +226,41 @@ object ChordDatabase {
             val countGreater = fretValues.count { it > minFret }
             return countGreater <= 3
         }
+    }
+
+    private fun voicingIsSubset(voicingSubset: List<Int>, voicingSuperset: List<Int>) : Boolean {
+        // Subset must match superset in all of its notes
+        return voicingSubset.zip(voicingSuperset).all { (a, b) -> a == -1 || a == b} && voicingSubset != voicingSuperset
+    }
+
+    private fun filterRedundantVoicings(voicings: List<List<Int>>): List<List<Int>> {
+        return voicings.filter { filterVoicing -> !voicings.any {voicingIsSubset(filterVoicing, it)} }
+    }
+
+    fun parseChord(chordName: String, maxFrets: Int = 12): List<List<Int>> {
+        val normalized = chordName.uppercase().trim()
+        val (rootNote, chordType) = extractRootAndType(normalized)
+
+        return when (chordType) {
+            "" -> findMajorChordVoicings(rootNote, maxFrets = maxFrets)
+            "7", "⁷" -> findSeventhChordVoicings(rootNote, maxFrets = maxFrets)
+            "M" -> findMinorChordVoicings(rootNote, maxFrets = maxFrets)
+            "M7", "M⁷" -> findMinorSeventhChordVoicings(rootNote, maxFrets = maxFrets)
+            else -> throw IllegalArgumentException("Unknown chord type: $chordType in chord $chordName")
+        }
+    }
+
+    private fun extractRootAndType(normalizedChord: String): Pair<String, String> {
+        if (normalizedChord.isEmpty()) throw IllegalArgumentException("Empty chord name")
+
+        val rootEndIndex = when {
+            normalizedChord.length >= 2 && (normalizedChord[1] == '#' || normalizedChord[1] == 'B') -> 2
+            else -> 1
+        }
+
+        val rootNote = normalizedChord.substring(0, rootEndIndex)
+        val chordType = normalizedChord.substring(rootEndIndex)
+
+        return Pair(rootNote, chordType)
     }
 }

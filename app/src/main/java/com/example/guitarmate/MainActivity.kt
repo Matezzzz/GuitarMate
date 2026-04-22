@@ -1,9 +1,14 @@
 package com.example.guitarmate
 
+import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +25,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,15 +40,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import com.example.guitarmate.ui.theme.GuitarMateTheme
-import com.example.guitarmate.ChordDatabase
+import com.example.guitarmate.ui.theme.Purple40
+import androidx.core.graphics.toColorInt
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 data class SongMetadata(
     val name: String = "",
@@ -63,11 +87,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             GuitarMateTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    PresentActivity(
-                        modifier = Modifier.padding(innerPadding), false
-                    )
-                }
+                PresentActivity(inPreviewModeDefault = true)//,
+                    //modifier = Modifier.padding(innerPadding), true
+                //)
+//                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+//
+//                }
             }
         }
     }
@@ -86,110 +111,22 @@ fun PreviewModePreview(){
     PresentActivity(inPreviewModeDefault = true)
 }
 
-@Composable
-fun ChordDebugView(modifier: Modifier = Modifier) {
-    val pureVoicings = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = false)
-    val withInversions = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = true)
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .padding(16.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Text(
-            text = "C Major Voicings (Root only)",
-            fontSize = 18.sp,
-            color = Color(0xFF333333),
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-        pureVoicings.forEach { voicing ->
-            Text(
-                text = voicing,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                color = Color(0xFF555555))
-        }
-
-        Text(
-            text = "C Major Voicings (Root or Fifth)",
-            fontSize = 18.sp,
-            color = Color(0xFF333333),
-            modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)
-        )
-        withInversions.forEach { voicing ->
-            Text(
-                text = voicing,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 14.sp,
-                color = Color(0xFF555555))
-        }
-    }
-}
-
-@Composable
-@Preview(name="Chord Debug")
-fun ChordDebugPreview() {
-    GuitarMateTheme {
-        ChordDebugView()
-    }
-}
-
-fun voicingStringToList(voicingString: String): List<Int> {
-    return voicingString.map { char ->
-        when (char) {
-            'X' -> -1
-            else -> char.toString().toIntOrNull() ?: -1
-        }
-    }
-}
-
-@Composable
-fun ChordDiagramPreview(modifier: Modifier = Modifier) {
-    val pureVoicings = ChordDatabase.getChordVoicingsFormatted("C", includeFifthInversions = false)
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.White)
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "C Major - First Voicing",
-            fontSize = 20.sp,
-            color = Color(0xFF333333),
-            modifier = Modifier.padding(bottom = 24.dp)
-        )
-
-        if (pureVoicings.isNotEmpty()) {
-            val firstVoicing = voicingStringToList(pureVoicings[0])
-            ChordDiagramView(firstVoicing)
-
-            Text(
-                text = pureVoicings[0],
-                fontFamily = FontFamily.Monospace,
-                fontSize = 16.sp,
-                color = Color(0xFF555555),
-                modifier = Modifier.padding(top = 16.dp)
-            )
-        }
-    }
-}
-
-@Composable
-@Preview(name="Chord Diagram")
-fun ChordDiagramPreviewPreview() {
-    GuitarMateTheme {
-        ChordDiagramPreview()
-    }
-}
-
 
 @Composable
 fun PresentActivity(modifier: Modifier = Modifier, inPreviewModeDefault: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            // Set the status bar color
+            window.statusBarColor = Color.Transparent.toArgb()
+
+            // Control whether icons are light or dark
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
+        }
+    }
+
+
     val context = LocalContext.current
     val (songsDir, isInPreview) = remember {
         try {
@@ -236,6 +173,7 @@ fun PresentActivity(modifier: Modifier = Modifier, inPreviewModeDefault: Boolean
             .fillMaxSize()
             .background(Color.White)
     ) {
+
         // Header with filename and metadata
         Column(
             modifier = Modifier
@@ -317,7 +255,7 @@ fun PresentActivity(modifier: Modifier = Modifier, inPreviewModeDefault: Boolean
                 enabled = !isInPreview,
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Save")
+                Text("Play")
             }
         }
     }
@@ -333,10 +271,10 @@ fun PresentActivity(modifier: Modifier = Modifier, inPreviewModeDefault: Boolean
         ) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.9f)
+                    .fillMaxWidth()
                     .clickable(enabled = false) {},
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                color = Color.White
+                color = Color.Black
             ) {
                 Column(
                     modifier = Modifier
@@ -516,17 +454,71 @@ fun RenderLineWithChords(line: String, onChordClick: (String) -> Unit = {}) {
 
 @Composable
 fun ChordBrowserSheet(chord: String, onDismiss: () -> Unit) {
+    var isVisible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        isVisible = true
+    }
+
+
+    val dialogAppearDuration = 300
+
+    val scrimAlpha = animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = tween(dialogAppearDuration)
+    )
+
+    val offsetY = animateDpAsState(
+        targetValue = if (isVisible) 0.dp else 100.dp,
+        animationSpec = tween(dialogAppearDuration)
+    )
+
+    val dialogAlpha = animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = tween(dialogAppearDuration)
+    )
+
+    LaunchedEffect(isVisible) {
+        if (!isVisible) {
+            delay(300)
+            onDismiss()
+        }
+    }
+
+    fun handleDismiss() {
+        isVisible = false
+    }
+
+    val voicings = try {
+        ChordDatabase.parseChord(chord)
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    var currentVoicingIndex by remember { mutableIntStateOf(0) }
+    var previousVoicingIndex by remember { mutableIntStateOf(0) }
+    val revealProgress = remember { Animatable(1.0f) }
+
+    fun isAnimating() : Boolean {return revealProgress.isRunning}
+
+    val coroutineScope = rememberCoroutineScope()
+
+
     androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Transparent)
-            .clickable { onDismiss() },
+            .background(Color.Black.copy(alpha = 0.5f * scrimAlpha.value))
+            .clickable { handleDismiss() },
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.95f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = false) {}
+                .offset(y = offsetY.value)
+                .alpha(dialogAlpha.value),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-            color = Color(0xFFF5F5F5)
+            color = Color.Black
         ) {
             Column(
                 modifier = Modifier
@@ -536,13 +528,94 @@ fun ChordBrowserSheet(chord: String, onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = prepareChord(chord),
-                    fontSize = 24.sp,
-                    color = Color(0xFF333333),
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp)
                 )
+
+                if (voicings.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val previousButtonEnabled = currentVoicingIndex > 0 && !isAnimating()
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    if (previousButtonEnabled) {
+                                        previousVoicingIndex = currentVoicingIndex
+                                        currentVoicingIndex--
+                                        revealProgress.snapTo(0f)
+                                        revealProgress.animateTo(1f, animationSpec = tween(durationMillis=500, easing= LinearEasing))
+                                    }
+                                }
+                            },
+                            enabled = previousButtonEnabled,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Previous voicing",
+                                tint = if (previousButtonEnabled) Color.White else Color(0xFF666666)
+                            )
+                        }
+
+                        Text(
+                            text = "${currentVoicingIndex + 1}/${voicings.size}",
+                            fontSize = 14.sp,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+
+                        val nextButtonEnabled = currentVoicingIndex < voicings.size - 1 && !isAnimating()
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    if (nextButtonEnabled) {
+                                        previousVoicingIndex = currentVoicingIndex
+                                        currentVoicingIndex++
+                                        revealProgress.snapTo(0f)
+                                        revealProgress.animateTo(1f, animationSpec = tween(durationMillis=500, easing= LinearEasing))
+                                    }
+                                }
+
+                            },
+                            enabled = nextButtonEnabled,
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Next voicing",
+                                tint = if (nextButtonEnabled) Color.White else Color(0xFF666666)
+                            )
+                        }
+                    }
+
+                    androidx.compose.foundation.layout.Box {
+                        // Back layer - previous voicing fading out
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .alpha(1f - revealProgress.value)
+                        ) {
+                            ChordDiagramView(voicings[previousVoicingIndex], height=130.dp)
+                        }
+
+                        // Front layer - current voicing fading in
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .alpha(revealProgress.value)
+                        ) {
+                            ChordDiagramView(voicings[currentVoicingIndex], height=130.dp)
+                        }
+                    }
+                }
             }
         }
     }
