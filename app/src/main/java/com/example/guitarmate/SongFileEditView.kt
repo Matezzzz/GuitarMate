@@ -84,9 +84,10 @@ fun FileContentsEditView(
             value = textFieldValue,
             onValueChange = { newValue ->
                 val normalized = normalizeTabBlocks(newValue.text)
+                val newCursorPos = newValue.selection.start
                 textFieldValue = TextFieldValue(
                     normalized,
-                    TextRange(cursorPos.coerceAtMost(normalized.length))
+                    TextRange(newCursorPos.coerceAtMost(normalized.length))
                 )
                 onContentChange(normalized)
             },
