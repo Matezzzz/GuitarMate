@@ -34,7 +34,7 @@ fun FileContentsEditView(
     onContentChange: (String) -> Unit = {}
 ) {
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(fileContents))
+        mutableStateOf(TextFieldValue(convertSpacesToDashesInTabs(fileContents)))
     }
 
     val cursorPos = textFieldValue.selection.start
@@ -135,6 +135,26 @@ fun insertSuggestion(
     suggestion: Suggestion
 ): String {
     return content.substring(0, cursorPos) + suggestion.insertText + content.substring(cursorPos)
+}
+
+fun convertSpacesToDashesInTabs(content: String): String {
+    val lines = content.split("\n").toMutableList()
+    var i = 0
+
+    while (i < lines.size) {
+        if (lines[i].trim() == "```") {
+            i++
+            while (i < lines.size && lines[i].trim() != "```") {
+                if (lines[i].startsWith("-")) {
+                    lines[i] = lines[i].replace(' ', '-')
+                }
+                i++
+            }
+        }
+        i++
+    }
+
+    return lines.joinToString("\n")
 }
 
 fun normalizeTabBlocks(content: String): String {
