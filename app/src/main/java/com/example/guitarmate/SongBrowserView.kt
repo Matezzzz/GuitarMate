@@ -257,6 +257,7 @@ private fun NewSongDialog(
     var artistName by remember { mutableStateOf("") }
     var isVisible by remember { mutableStateOf(true) }
     val artistFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val scrimAlpha by animateFloatAsState(if (isVisible) 1f else 0f, label = "scrimAlpha")
     val offsetY by animateDpAsState(if (isVisible) 0.dp else 100.dp, label = "offsetY")
@@ -332,7 +333,7 @@ private fun NewSongDialog(
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(
-                            onDone = { androidx.compose.ui.platform.LocalSoftwareKeyboardController.current?.hide() }
+                            onDone = { keyboardController?.hide() }
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -366,7 +367,7 @@ private fun NewSongDialog(
                                 var filename = "$baseFilename.gmd"
                                 var counter = 1
                                 while (File(songsDir, filename).exists()) {
-                                    filename = "$baseFilename" + "_" + counter + ".gmd"
+                                    filename = baseFilename + "_" + counter + ".gmd"
                                     counter++
                                 }
 
