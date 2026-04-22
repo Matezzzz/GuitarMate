@@ -52,7 +52,6 @@ fun FileContentsPreviewView(
                     if (tabsLines.isNotEmpty()) {
                         TabsPreviewView(tabsLines)
                     }
-                    i--
                 }
                 line.isBlank() -> {
                     Text("", modifier = Modifier.padding(vertical = 4.dp))
