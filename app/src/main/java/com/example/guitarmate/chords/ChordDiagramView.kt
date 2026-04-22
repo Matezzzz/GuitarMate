@@ -1,4 +1,4 @@
-package com.example.guitarmate
+package com.example.guitarmate.chords
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.graphics.Paint as AndroidPaint
 import com.example.guitarmate.ui.theme.ChordPreviewGridColor
@@ -60,7 +61,7 @@ fun calculateFingerAssignments(voicing: List<Int>, isBarre: Boolean, minFret: In
 }
 
 @Composable
-fun ChordDiagramView(voicing: List<Int>, height: androidx.compose.ui.unit.Dp = 250.dp) {
+fun ChordDiagramView(voicing: List<Int>, height: Dp = 250.dp) {
     val diagramHeight = height
     val diagramWidth = height * 0.8f
     val stringCount = 6

@@ -1,4 +1,4 @@
-package com.example.guitarmate
+package com.example.guitarmate.chords
 
 object ChordDatabase {
     //private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")

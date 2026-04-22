@@ -6,7 +6,11 @@
       "Bash(./gradlew compileDebugKotlin --stacktrace)",
       "Bash(./gradlew build *)",
       "mcp__ide__getDiagnostics",
-      "Bash(./gradlew test *)"
+      "Bash(./gradlew test *)",
+      "Bash(rtk ls *)",
+      "Bash(rtk read *)",
+      "Bash(rtk git *)",
+      "Bash(rtk git commit -m ' *)"
     ]
   }
 }

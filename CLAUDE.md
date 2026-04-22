@@ -1,25 +1,61 @@
 # CLAUDE.md
 
-This is an android studio Kotlin application using Compose. Most of the functionality is present in the @app/src/main/java/com/example/MainActivity.kt file.
+An Android Studio Kotlin application using Compose for guitar songwriting and chord visualization. The app allows users to edit song files with lyrics and chords, preview them with interactive chord diagrams, and view guitar tablature.
 
+## Architecture
 
-## Main UI Composables
+**Root Composable:** `PresentActivity()` in MainActivity.kt
+- Manages editor/preview mode toggle
+- Handles file I/O from `context.filesDir/Songs/`
+- Displays metadata (song name, artist)
+- Shows chord browser modal when chord is clicked
 
-| Function | Purpose |
-|----------|---------|
-| `PresentActivity()` | Root UI managing editor/preview modes, file I/O, and metadata display |
-| `FileContentsEditView()` | Raw text display (monospace, 12sp) |
-| `FileContentsPreviewView()` | Formatted lyrics, chords, and tabs |
-| `RenderLineWithChords()` | Renders lyric lines with chord notation; applies superscript to "7" |
-| `TabsPreviewView()` | Guitar tab visualization |
-| `TabsStringLine()` | Individual tab line with fret numbers |
+## Main UI Components
 
-## Helper Functions
+| File | Component | Purpose |
+|------|-----------|---------|
+| **SongFileEditView.kt** | `FileContentsEditView()` | Raw text editor with monospace font (12sp) |
+| **SongFilePreviewView.kt** | `FileContentsPreviewView()` | Renders lyrics with inline chords and tabs |
+| | `RenderLineWithChords()` | Parses `[chord]` notation, renders clickable chords |
+| **TabsView.kt** | `TabsPreviewView()` | Container for guitar tab strings |
+| | `TabsStringLine()` | Individual fretted line with circle markers |
+| **chords/ChordBrowserView.kt** | `ChordBrowserSheet()` | Modal dialog showing chord voicings with fade animation |
+| | `prepareChord()` | Converts trailing "7" to superscript (e.g., A7 → A⁷) |
+| **chords/ChordDiagramView.kt** | `ChordDiagramView()` | Renders interactive fretboard diagram |
+| | `calculateFingerAssignments()` | Maps voicing notes to finger positions |
 
-| Function | Purpose |
-|----------|---------|
-| `extractMetadata()` | Extracts name/artist from `#Name:` and `#Artist:` headers |
-| `formatChordWithSuperscript()` | Converts "7" at end of chords to superscript (e.g., A7 → A⁷) |
+## Chord System
+
+**File:** `chords/ChordDatabase.kt`
+
+Provides chord theory calculations:
+- `noteOffset(note)` — converts note name to semitone offset (C=0, B=11)
+- `majorChordOffsets(rootNote)` — returns [root, major3rd, perfect5th]
+- `minorChordOffsets(rootNote)` — returns [root, minor3rd, perfect5th]
+- `seventhChordOffsets(rootNote)` — returns [root, major3rd, perfect5th, minor7th]
+- `parseChord(chord)` — returns list of voicing fingerings for a chord name
+
+## File Format
+
+Songs use plaintext format stored in `context.filesDir/Songs/`:
+
+```
+#Name:Song Title
+#Artist:Artist Name
+#
+[D] Lyric line with chords
+[G] Another line [A7] here
+#
+```
+Guitar tabs use markdown code blocks:
+```
+```
+-   0  0  0  0
+-  2  2  2  2 320
+- 4  2  0  2     2
+```
+```
+Lines starting with `#` are metadata/comments and hidden in preview.
 
 ## Data Classes
 
@@ -27,11 +63,14 @@ This is an android studio Kotlin application using Compose. Most of the function
 |-------|--------|
 | `SongMetadata` | `name: String`, `artist: String` |
 
-## File Management
-- Songs stored in: `context.filesDir/Songs/`
+## Helper Functions
 
+| Function | Location | Purpose |
+|----------|----------|---------|
+| `extractMetadata(fileContents)` | MainActivity.kt | Parses #Name: and #Artist: headers |
+| `prepareChord(chord)` | ChordBrowserView.kt | Converts "7" suffix to superscript |
 
-After you finish making a change, do not test it - instead, rely on the user to give you feedback on your work.
+## Workflow Notes
 
-
-Each time a larger feature is finished, ask the user whether it works. If yes, ask if he wants to add it as a git commit. If yes is answered, generate a valid commit message, then commit it and push to remote.
+- After finishing a feature, do not test it — rely on user feedback.
+- Git commit after each feature is finished

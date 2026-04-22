@@ -1,6 +1,6 @@
 package com.example
 
-import com.example.guitarmate.ChordDatabase
+import com.example.guitarmate.chords.ChordDatabase
 import org.junit.Test
 
 class ChordDatabaseTest {
