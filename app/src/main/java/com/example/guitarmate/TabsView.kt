@@ -110,7 +110,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
             Column {
                 if (chordBlocks.isNotEmpty()) {
                     Box(
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         chordBlocks.forEach { block ->
                             if (block.chordName != null) {
@@ -119,7 +119,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                 Box(
                                     modifier = Modifier
                                         .width(24.dp)
-                                        .height(32.dp)
+                                        .height(48.dp)
                                         .absoluteOffset(x = startPosPx),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -130,6 +130,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                         fontFamily = FontFamily.Monospace,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier
+                                            .width(24.dp)
                                             .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
                                             .padding(vertical = 2.dp, horizontal = 4.dp)
                                             .graphicsLayer(rotationZ = 90f)
@@ -152,7 +153,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                     val lastLineIndex = fretsAtPos.maxOf { it.first }
                     val heightDp = 24.dp + ((lastLineIndex - firstLineIndex) * 24).dp
                     val topOffsetDp = if (chordBlocks.isNotEmpty()) {
-                        (firstLineIndex * 24 + 32).dp
+                        (firstLineIndex * 24 + 48).dp
                     } else {
                         (firstLineIndex * 24).dp
                     }
