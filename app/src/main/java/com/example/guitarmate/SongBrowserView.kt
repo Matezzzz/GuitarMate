@@ -10,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +33,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -250,6 +256,7 @@ private fun NewSongDialog(
     var songName by remember { mutableStateOf("") }
     var artistName by remember { mutableStateOf("") }
     var isVisible by remember { mutableStateOf(true) }
+    val artistFocusRequester = remember { FocusRequester() }
 
     val scrimAlpha by animateFloatAsState(if (isVisible) 1f else 0f, label = "scrimAlpha")
     val offsetY by animateDpAsState(if (isVisible) 0.dp else 100.dp, label = "offsetY")
@@ -298,6 +305,10 @@ private fun NewSongDialog(
                             fontSize = 14.sp,
                             color = Color(0xFF333333)
                         ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(
+                            onNext = { artistFocusRequester.requestFocus() }
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Color(0xFFF5F5F5), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
@@ -319,8 +330,13 @@ private fun NewSongDialog(
                             fontSize = 14.sp,
                             color = Color(0xFF333333)
                         ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = { androidx.compose.ui.platform.LocalSoftwareKeyboardController.current?.hide() }
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .focusRequester(artistFocusRequester)
                             .background(Color(0xFFF5F5F5), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
                             .padding(12.dp)
                     )
