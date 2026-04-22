@@ -34,7 +34,7 @@ fun FileContentsEditView(
     onContentChange: (String) -> Unit = {}
 ) {
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(fileContents))
+        mutableStateOf(TextFieldValue(normalizeTabBlocks(fileContents)))
     }
 
     val cursorPos = textFieldValue.selection.start
@@ -83,8 +83,12 @@ fun FileContentsEditView(
         BasicTextField(
             value = textFieldValue,
             onValueChange = { newValue ->
-                textFieldValue = newValue
-                onContentChange(newValue.text)
+                val normalized = normalizeTabBlocks(newValue.text)
+                textFieldValue = TextFieldValue(
+                    normalized,
+                    TextRange(cursorPos.coerceAtMost(normalized.length))
+                )
+                onContentChange(normalized)
             },
             textStyle = androidx.compose.ui.text.TextStyle(
                 fontFamily = FontFamily.Monospace,
@@ -129,4 +133,33 @@ fun insertSuggestion(
     suggestion: Suggestion
 ): String {
     return content.substring(0, cursorPos) + suggestion.insertText + content.substring(cursorPos)
+}
+
+fun normalizeTabBlocks(content: String): String {
+    val lines = content.split("\n").toMutableList()
+    var i = 0
+
+    while (i < lines.size) {
+        if (lines[i].trim() == "```") {
+            i++
+            val tabLineIndices = mutableListOf<Int>()
+
+            while (i < lines.size && lines[i].trim() != "```") {
+                if (lines[i].startsWith("-")) {
+                    tabLineIndices.add(i)
+                }
+                i++
+            }
+
+            if (tabLineIndices.isNotEmpty()) {
+                val maxLen = tabLineIndices.maxOf { lines[it].length }
+                for (idx in tabLineIndices) {
+                    lines[idx] = lines[idx].padEnd(maxLen, '-')
+                }
+            }
+        }
+        i++
+    }
+
+    return lines.joinToString("\n")
 }

@@ -36,7 +36,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 @Composable
 fun TabsStringLine(line: String) {
     val cleanLine = line.removePrefix("-")
-    val hasNotes = cleanLine.any { it != ' ' }
+    val hasNotes = cleanLine.any { it != ' ' && it != '-' }
     val lineHeight = if (hasNotes) 24.dp else 10.dp
     val lineColor = if (hasNotes) Color(0xFF222222) else Color(0xFFDDDDDD)
 
@@ -55,7 +55,7 @@ fun TabsStringLine(line: String) {
 
         if (hasNotes) {
             cleanLine.withIndex().forEach { (charPos, fret) ->
-                if (fret == ' ') { return@forEach }
+                if (fret == ' ' || fret == '-') { return@forEach }
 
                 val offsetDp = (charPos * 20).dp
 
