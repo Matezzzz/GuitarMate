@@ -118,10 +118,10 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
                                 Box(
                                     modifier = Modifier
-                                        .width(24.dp)
+                                        .width(20.dp)
                                         .height(48.dp)
                                         .absoluteOffset(x = startPosPx),
-                                    contentAlignment = Alignment.Center
+                                    contentAlignment = Alignment.BottomCenter
                                 ) {
                                     Text(
                                         text = prepareChord(block.chordName),
@@ -130,9 +130,9 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                         fontFamily = FontFamily.Monospace,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier
-                                            .width(24.dp)
+                                            .width(20.dp)
                                             .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
-                                            .padding(vertical = 2.dp, horizontal = 4.dp)
+                                            .padding(vertical = 2.dp, horizontal = 2.dp)
                                             .graphicsLayer(rotationZ = 90f)
                                     )
                                 }
