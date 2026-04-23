@@ -75,8 +75,8 @@ fun createChordBlock(positions: List<Int>, fretsByPosition: Map<Int, List<Pair<I
     }
 
     val chordName = try {
-        ChordDatabase.identifyChordFromVoicing(voicing.reversed())
-    } catch (e: Exception) {
+        ChordDatabase.identifyChord(voicing.reversed())
+    } catch (_: Exception) {
         null
     }
 
@@ -119,7 +119,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
                                 Box(
                                     modifier = Modifier
-                                        .width(32.dp)
+                                        .width(20.dp)
                                         .height(48.dp)
                                         .absoluteOffset(x = startPosPx),
                                     contentAlignment = Alignment.BottomCenter
@@ -133,10 +133,9 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                                         maxLines = 1,
                                         overflow = TextOverflow.Clip,
                                         modifier = Modifier
-                                            .width(32.dp)
+                                            .width(20.dp)
                                             .background(Color(0xFFB1C2FF), shape = RoundedCornerShape(6.dp, 6.dp, 0.dp, 0.dp))
-                                            .padding(vertical = 2.dp, horizontal = 2.dp)
-                                            .graphicsLayer(rotationZ = 90f)
+                                            .graphicsLayer(rotationZ = -90f)
                                     )
                                 }
                             }

@@ -263,4 +263,30 @@ object ChordDatabase {
 
         return Pair(rootNote, chordType)
     }
+
+    fun identifyChord(noteOffsets: List<Int>): String? {
+        if (noteOffsets.isEmpty()) return null
+
+        val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+        // Try each note as a potential root
+        for (rootOffset in 0..11) {
+            val rootNote = noteNames[rootOffset]
+
+            if (noteOffsets in findMajorChordVoicings(rootNote)) {
+                return rootNote
+            }
+            if (noteOffsets in findMinorChordVoicings(rootNote)) {
+                return "${rootNote}m"
+            }
+            if (noteOffsets in findSeventhChordVoicings(rootNote)) {
+                return "${rootNote}7"
+            }
+            if (noteOffsets in findMinorSeventhChordVoicings(rootNote)) {
+                return "${rootNote}m7"
+            }
+        }
+
+        return null
+    }
 }
