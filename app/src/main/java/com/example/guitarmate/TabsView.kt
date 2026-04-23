@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -160,8 +159,8 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                     }
                 }
 
-                tabsLines.forEachIndexed { lineIndex, line ->
-                    TabsStringLine(line, lineIndex, fretsByPosition, maxLineWidth)
+                tabsLines.forEach { line ->
+                    TabsStringLine(line, fretsByPosition, maxLineWidth)
                 }
             }
 
@@ -212,7 +211,6 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 @Composable
 fun TabsStringLine(
     line: String,
-    lineIndex: Int = 0,
     fretsByPosition: Map<Int, List<Pair<Int, Char>>> = emptyMap(),
     maxLineWidth: Int = 0
 ) {

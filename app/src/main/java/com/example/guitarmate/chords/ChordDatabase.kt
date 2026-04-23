@@ -1,8 +1,18 @@
 package com.example.guitarmate.chords
 
-object ChordDatabase {
-    //private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+import com.example.guitarmate.chords.ChordDatabase.standardTuning
+import com.example.guitarmate.chords.ChordVoicings.findMajorChordVoicings
+import com.example.guitarmate.chords.ChordVoicings.findMajorSeventhChordVoicings
+import com.example.guitarmate.chords.ChordVoicings.findMinorChordVoicings
+import com.example.guitarmate.chords.ChordVoicings.findMinorSeventhChordVoicings
 
+typealias Note = String
+typealias ChordVoicing = List<Int>
+
+
+
+
+object ChordVoicings {
     fun noteOffset(note: String): Int {
         val normalized = note.uppercase().trim()
 
@@ -41,7 +51,7 @@ object ChordDatabase {
         )
     }
 
-    fun seventhChordOffsets(rootNote: String): List<Int> {
+    fun majorSeventhChordOffsets(rootNote: String): List<Int> {
         val rootOffset = noteOffset(rootNote)
         return listOf(
             rootOffset,
@@ -72,12 +82,25 @@ object ChordDatabase {
         return validFrets
     }
 
+
+
+    fun findChordVoicings(
+        chordOffsets: List<Int>,
+        baseNote: Note,
+        maxFrets: Int = 12
+    ): List<ChordVoicing> {
+        return findChordVoicings(
+            chordOffsets,
+            mutableListOf(noteOffset(baseNote)),
+            maxFrets
+        )
+    }
+
     fun findChordVoicings(
         chordOffsets: List<Int>,
         acceptableBaseNotes: List<Int>,
         maxFrets: Int = 12
-    ): List<List<Int>> {
-        val standardTuning = listOf(4, 9, 2, 7, 11, 4)  // Low E, A, D, G, B, High E
+    ): List<ChordVoicing> {
 
         val validVoicings = mutableListOf<List<Int>>()
 
@@ -112,82 +135,36 @@ object ChordDatabase {
         return filterRedundantVoicings(validVoicings).sortedBy { it.filter { offset -> offset != -1}.min() }
     }
 
-    fun findMajorChordVoicings(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<List<Int>> {
-        val chordOffsets = majorChordOffsets(chordRoot)
-        val rootOffset = noteOffset(chordRoot)
-        val fifthOffset = (rootOffset + 7) % 12
-
-        val acceptableBaseNotes = mutableListOf(rootOffset)
-        if (includeFifthInversions) {
-            acceptableBaseNotes.add(fifthOffset)
-        }
-
-        return findChordVoicings(chordOffsets, acceptableBaseNotes, maxFrets)
+    fun findMajorChordVoicings(chordRoot: Note, startNote: Note, maxFrets: Int = 12): List<ChordVoicing> {
+        return findChordVoicings(
+            majorChordOffsets(chordRoot),
+            startNote,
+            maxFrets
+        )
     }
 
-    fun findMinorChordVoicings(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<List<Int>> {
-        val chordOffsets = minorChordOffsets(chordRoot)
-        val rootOffset = noteOffset(chordRoot)
-        val fifthOffset = (rootOffset + 7) % 12
-
-        val acceptableBaseNotes = mutableListOf(rootOffset)
-        if (includeFifthInversions) {
-            acceptableBaseNotes.add(fifthOffset)
-        }
-
-        return findChordVoicings(chordOffsets, acceptableBaseNotes, maxFrets)
+    fun findMinorChordVoicings(chordRoot: String, startNote: Note, maxFrets: Int = 12): List<ChordVoicing> {
+        return findChordVoicings(
+            minorChordOffsets(chordRoot),
+            startNote,
+            maxFrets
+        )
     }
 
-    fun findSeventhChordVoicings(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<List<Int>> {
-        val chordOffsets = seventhChordOffsets(chordRoot)
-        val rootOffset = noteOffset(chordRoot)
-        val fifthOffset = (rootOffset + 7) % 12
-
-        val acceptableBaseNotes = mutableListOf(rootOffset)
-        if (includeFifthInversions) {
-            acceptableBaseNotes.add(fifthOffset)
-        }
-
-        return findChordVoicings(chordOffsets, acceptableBaseNotes, maxFrets)
+    fun findMajorSeventhChordVoicings(chordRoot: Note, startNote: Note, maxFrets: Int = 12): List<ChordVoicing> {
+        return findChordVoicings(
+            majorSeventhChordOffsets(chordRoot),
+            startNote,
+            maxFrets
+        )
     }
 
-    fun findMinorSeventhChordVoicings(chordRoot: String, includeFifthInversions: Boolean = false, maxFrets: Int = 12): List<List<Int>> {
-        val chordOffsets = minorSeventhChordOffsets(chordRoot)
-        val rootOffset = noteOffset(chordRoot)
-        val fifthOffset = (rootOffset + 7) % 12
-
-        val acceptableBaseNotes = mutableListOf(rootOffset)
-        if (includeFifthInversions) {
-            acceptableBaseNotes.add(fifthOffset)
-        }
-
-        return findChordVoicings(chordOffsets, acceptableBaseNotes, maxFrets)
-    }
-
-    private fun generateFretCombinations(listOfLists: List<List<Int>>): List<List<Int>> {
-        if (listOfLists.isEmpty()) return listOf(emptyList())
-
-        val result = mutableListOf<List<Int>>()
-        val firstList = listOfLists[0]
-        val restCombinations = generateFretCombinations(listOfLists.drop(1))
-
-        for (item in firstList) {
-            for (rest in restCombinations) {
-                result.add(listOf(item) + rest)
-            }
-        }
-
-        return result
-    }
-
-    fun voicingToString(voicing: List<Int>): String {
-        return voicing.joinToString("") { fret ->
-            when {
-                fret == -1 -> "X"
-                fret < 10 -> fret.toString()
-                else -> ('A' + fret - 9).toString()
-            }
-        }
+    fun findMinorSeventhChordVoicings(chordRoot: Note, startNote: Note, maxFrets: Int = 12): List<ChordVoicing> {
+        return findChordVoicings(
+            minorSeventhChordOffsets(chordRoot),
+            startNote,
+            maxFrets
+        )
     }
 
     private fun isValidVoicing(
@@ -237,15 +214,86 @@ object ChordDatabase {
         return voicings.filter { filterVoicing -> !voicings.any {voicingIsSubset(filterVoicing, it)} }
     }
 
+
+
+    private fun generateFretCombinations(listOfLists: List<List<Int>>): List<List<Int>> {
+        if (listOfLists.isEmpty()) return listOf(emptyList())
+
+        val result = mutableListOf<List<Int>>()
+        val firstList = listOfLists[0]
+        val restCombinations = generateFretCombinations(listOfLists.drop(1))
+
+        for (item in firstList) {
+            for (rest in restCombinations) {
+                result.add(listOf(item) + rest)
+            }
+        }
+
+        return result
+    }
+}
+
+
+
+
+
+
+
+
+
+
+object ChordDatabase {
+    val majorChordVoicings : MutableMap<String, List<ChordVoicing>> = mutableMapOf()
+    val minorChordVoicings : MutableMap<String, List<ChordVoicing>> = mutableMapOf()
+    val majorSeventhChordVoicings: MutableMap<String, List<ChordVoicing>> = mutableMapOf()
+    val minorSeventhChordVoicings: MutableMap<String, List<ChordVoicing>> = mutableMapOf()
+
+    val chordDatabase: MutableMap<ChordVoicing, String> = mutableMapOf()
+    private val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+    val standardTuning = listOf(4, 9, 2, 7, 11, 4)  // Low E, A, D, G, B, High E
+
+    init {
+        noteNames.forEach { note ->
+            val major = findMajorChordVoicings(note, note)
+            major.forEach { chordDatabase[it] = note }
+            majorChordVoicings[note] = major
+
+            val minor = findMinorChordVoicings(note, note)
+            minor.forEach { chordDatabase[it] = note + "m" }
+            minorChordVoicings[note] = minor
+
+            val major7 = findMajorSeventhChordVoicings(note, note)
+            major7.forEach { chordDatabase[it] = note + "7"}
+            majorSeventhChordVoicings[note] = major7
+
+            val minor7 = findMinorSeventhChordVoicings(note, note)
+            minor7.forEach {chordDatabase[it] = note + "m7"}
+            minorSeventhChordVoicings[note] = minor7
+        }
+    }
+
+
+
+    fun voicingToString(voicing: List<Int>): String {
+        return voicing.joinToString("") { fret ->
+            when {
+                fret == -1 -> "X"
+                fret < 10 -> fret.toString()
+                else -> ('A' + fret - 9).toString()
+            }
+        }
+    }
+
+
     fun parseChord(chordName: String, maxFrets: Int = 12): List<List<Int>> {
         val normalized = chordName.uppercase().trim()
         val (rootNote, chordType) = extractRootAndType(normalized)
 
         return when (chordType) {
-            "" -> findMajorChordVoicings(rootNote, maxFrets = maxFrets)
-            "7", "⁷" -> findSeventhChordVoicings(rootNote, maxFrets = maxFrets)
-            "M" -> findMinorChordVoicings(rootNote, maxFrets = maxFrets)
-            "M7", "M⁷" -> findMinorSeventhChordVoicings(rootNote, maxFrets = maxFrets)
+            "" -> findMajorChordVoicings(rootNote, rootNote, maxFrets = maxFrets)
+            "7", "⁷" -> findMajorSeventhChordVoicings(rootNote, rootNote, maxFrets = maxFrets)
+            "M" -> findMinorChordVoicings(rootNote, rootNote, maxFrets = maxFrets)
+            "M7", "M⁷" -> findMinorSeventhChordVoicings(rootNote, rootNote, maxFrets = maxFrets)
             else -> throw IllegalArgumentException("Unknown chord type: $chordType in chord $chordName")
         }
     }
@@ -266,27 +314,6 @@ object ChordDatabase {
 
     fun identifyChord(noteOffsets: List<Int>): String? {
         if (noteOffsets.isEmpty()) return null
-
-        val noteNames = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-
-        // Try each note as a potential root
-        for (rootOffset in 0..11) {
-            val rootNote = noteNames[rootOffset]
-
-            if (noteOffsets in findMajorChordVoicings(rootNote)) {
-                return rootNote
-            }
-            if (noteOffsets in findMinorChordVoicings(rootNote)) {
-                return "${rootNote}m"
-            }
-            if (noteOffsets in findSeventhChordVoicings(rootNote)) {
-                return "${rootNote}7"
-            }
-            if (noteOffsets in findMinorSeventhChordVoicings(rootNote)) {
-                return "${rootNote}m7"
-            }
-        }
-
-        return null
+        return chordDatabase.getOrDefault(noteOffsets, null)
     }
 }

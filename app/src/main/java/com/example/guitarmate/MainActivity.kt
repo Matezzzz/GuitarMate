@@ -32,15 +32,18 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.guitarmate.chords.ChordBrowserSheet
+import com.example.guitarmate.parser.GuitarFileParsing
 import com.example.guitarmate.ui.theme.GuitarMateTheme
 
 sealed class Screen {
@@ -55,17 +58,17 @@ data class SongMetadata(
 )
 
 fun extractMetadata(fileContents: String): SongMetadata {
+    val contents = GuitarFileParsing.parseContents(fileContents, false, metadataOnly = true).elements
+
     var name = ""
     var artist = ""
     var capo: Int? = null
-    fileContents.split("\n").forEach { line ->
-        when {
-            line.startsWith("#Name:") -> name = line.substringAfter("#Name:").trim()
-            line.startsWith("#Artist:") -> artist = line.substringAfter("#Artist:").trim()
-            line.startsWith("#Capo:") -> {
-                val capoStr = line.substringAfter("#Capo:").trim()
-                capo = capoStr.toIntOrNull()
-            }
+    contents.forEach {
+        when (it){
+            is GuitarFileParsing.ContentElement.NameLine -> name = it.name
+            is GuitarFileParsing.ContentElement.AuthorLine -> artist = it.author
+            is GuitarFileParsing.ContentElement.CapoLine -> capo = it.capo
+            else -> {}
         }
     }
     return SongMetadata(name, artist, capo)
@@ -87,23 +90,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             GuitarMateTheme {
-                MainApp()
+                Scaffold(Modifier.fillMaxSize().imePadding()){ innerPadding ->
+                    MainApp(Modifier.padding(innerPadding))
+                }
             }
         }
     }
 }
 
 @Composable
-fun MainApp() {
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
-        }
-    }
-
+fun MainApp(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val (songsDir, isInPreview) = remember {
         try {
@@ -125,7 +121,8 @@ fun MainApp() {
                     songsDir = songsDir,
                     onFileOpen = { filename, contents ->
                         screen = Screen.Editor(filename, contents)
-                    }
+                    },
+                    modifier = modifier
                 )
             }
         }
@@ -149,7 +146,8 @@ fun MainApp() {
                             e.printStackTrace()
                         }
                     }
-                }
+                },
+                modifier = modifier
             )
         }
     }
@@ -161,7 +159,7 @@ fun MainApp() {
 fun EditPreview(){
     PresentActivity(
         filename = "example.gmd",
-        fileContents = "#Name:Test\n#Artist:Test\n[D] Test",
+        fileContents = "#name test\n#artist test\n[D] Test",
         onBack = {},
         onFileContentsChanged = {},
         onSave = { _, _ -> }
@@ -173,7 +171,7 @@ fun EditPreview(){
 fun PreviewModePreview(){
     PresentActivity(
         filename = "example.gmd",
-        fileContents = "#Name:Test\n#Artist:Test\n[D] Test",
+        fileContents = "#name test\n#artist test\n[D] Test",
         onBack = {},
         onFileContentsChanged = {},
         onSave = { _, _ -> }
@@ -237,7 +235,7 @@ fun PresentActivity(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFFF5F5F5))
-                .padding(12.dp, 40.dp, 12.dp, 0.dp)
+                .padding(12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

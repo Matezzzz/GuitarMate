@@ -22,8 +22,8 @@ import com.example.guitarmate.ui.theme.GuitarMateTheme
 
 @Composable
 fun ChordDebugView(modifier: Modifier = Modifier) {
-    val pureVoicings = ChordDatabase.findMajorChordVoicings("C", includeFifthInversions = false)
-    val withInversions = ChordDatabase.findMajorChordVoicings("C", includeFifthInversions = true)
+    val pureVoicings = ChordDatabase.majorChordVoicings["C"]!!
+    val withInversions = ChordDatabase.majorChordVoicings["C"]!!
 
     Column(
         modifier = modifier
@@ -72,7 +72,7 @@ fun ChordDebugPreview() {
 
 @Composable
 fun ChordDiagramPreview(modifier: Modifier = Modifier) {
-    val pureVoicings = ChordDatabase.findSeventhChordVoicings("A", includeFifthInversions = false)
+    val pureVoicings = ChordDatabase.majorSeventhChordVoicings["A"]!!
 
     val voicing = pureVoicings[0]
 

@@ -1,6 +1,7 @@
 package com.example.guitarmate
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,8 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.guitarmate.parser.GuitarFileParsing
 
 @Composable
 fun FileContentsEditView(
@@ -33,14 +36,25 @@ fun FileContentsEditView(
     onContentChange: (String) -> Unit = {}
 ) {
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(convertSpacesToDashesInTabs(fileContents)))
+        mutableStateOf(TextFieldValue(fileContents))
+    }
+    val parsedContents = remember(textFieldValue.text) {
+        GuitarFileParsing.parseContents(fileContents, false)
     }
 
-    val cursorPos = textFieldValue.selection.start
 
-    val suggestions = remember(textFieldValue.text) {
-        buildSuggestions(textFieldValue.text)
+    val basicSuggestions = remember { buildBasicSuggestions()}
+    val chordSuggestions = remember(textFieldValue.text) { buildChordSuggestions(textFieldValue.text) }
+    val templateSuggestions = remember(parsedContents) {buildTemplateSuggestions(parsedContents.templates)}
+
+
+
+    fun editTextContents(newValue: TextFieldValue){
+        textFieldValue = newValue
+        onContentChange(newValue.text)
     }
+
+    val scrollState = rememberScrollState();
 
     Column(
         modifier = modifier
@@ -48,51 +62,35 @@ fun FileContentsEditView(
             .fillMaxHeight()
             .background(Color.White)
     ) {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .background(Color(0xFFF9F9F9))
-                .padding(horizontal = 8.dp),
-        ) {
-            items(suggestions) { suggestion ->
-                AssistChip(
-                    onClick = {
-                        val newContent = insertSuggestion(
-                            textFieldValue.text,
-                            cursorPos,
-                            suggestion
-                        )
-                        val newCursorPos = cursorPos + suggestion.cursorOffset
-                        textFieldValue = TextFieldValue(
-                            newContent,
-                            TextRange(newCursorPos)
-                        )
-                        onContentChange(newContent)
-                    },
-                    label = { Text(suggestion.label, fontSize = 12.sp, color = Color.Black) },
-                    modifier = Modifier.padding(4.dp),
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = Color(0xFFADD8E6)
-                    )
-                )
-            }
-        }
+        SuggestionsContainer(
+            basicSuggestions,
+            Color(0xFFFFCCCC),
+            textFieldValue,
+            ::editTextContents
+        )
+        SuggestionsContainer(
+            chordSuggestions,
+            Color(0xFFCCFFFF),
+            textFieldValue,
+            ::editTextContents
+        )
+        SuggestionsContainer(
+            templateSuggestions,
+            Color(0xFFCCFFCC),
+            textFieldValue,
+            ::editTextContents
+        )
 
-        SelectionContainer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-        ) {
+        Box(modifier= Modifier.fillMaxWidth().verticalScroll(scrollState)) {
             BasicTextField(
                 value = textFieldValue,
                 onValueChange = { newValue ->
                     val shouldNormalize = newValue.text.length > textFieldValue.text.length
-                    val content = if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
-                    val newCursorPos = newValue.selection.start
+                    val content =
+                        if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
                     textFieldValue = TextFieldValue(
                         content,
-                        TextRange(newCursorPos.coerceAtMost(content.length))
+                        newValue.selection
                     )
                     onContentChange(content)
                 },
@@ -109,27 +107,74 @@ fun FileContentsEditView(
     }
 }
 
-data class Suggestion(val label: String, val insertText: String, val cursorOffset: Int = insertText.length)
+data class Suggestion(
+    val label: String,
+    val insertText: String,
+    val cursorOffset: Int = insertText.length
+)
 
-fun buildSuggestions(fileContents: String): List<Suggestion> {
-    val suggestions = mutableListOf<Suggestion>()
 
-    suggestions.add(Suggestion("🎸 Tab", "\n```\n-\n-\n-\n-\n-\n-\n```"))
 
-    val chordRegex = """\[([^\]]+)\]""".toRegex()
-    val foundChords = chordRegex.findAll(fileContents)
+
+@Composable
+fun SuggestionsContainer(suggestions: List<Suggestion>, foregroundColor: Color, currentText: TextFieldValue, editMethod: (TextFieldValue) -> Unit = {}) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .background(Color(0xFFF9F9F9))
+            .padding(horizontal = 8.dp),
+    ) {
+        items(suggestions) { suggestion ->
+            AssistChip(
+                onClick = {
+                    var newText = currentText.text
+
+                    // Remove anything selected (we are replacing it with the button)
+                    if (currentText.selection.start != currentText.selection.end){
+                        newText = newText.substring(0, currentText.selection.start) + newText.substring(currentText.selection.end)
+                    }
+
+                    newText = insertSuggestion(newText, currentText.selection.start, suggestion)
+                    editMethod(TextFieldValue(newText, TextRange(currentText.selection.start+suggestion.cursorOffset)))
+                },
+                label = { Text(suggestion.label, fontSize = 12.sp, color = Color.Black) },
+                modifier = Modifier.padding(4.dp),
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = foregroundColor
+                )
+            )
+        }
+    }
+}
+
+
+
+fun buildBasicSuggestions(): List<Suggestion> {
+    return listOf(
+        Suggestion("🎸 Tab", "#tab\n\n\n\n\n\n\n#end"),
+        Suggestion("↓", "/d"),
+        Suggestion("↑", "/u"),
+        Suggestion("○", "/t")
+    )
+}
+
+
+fun buildChordSuggestions(fileContents: String): List<Suggestion> {
+    val chordRegex = """\[([^]]+)]""".toRegex()
+    val suggestions = chordRegex.findAll(fileContents)
         .map { it.groupValues[1] }
         .distinct()
-        .toList()
-
-    foundChords.forEach { chord ->
-        suggestions.add(Suggestion(chord, "[$chord]"))
-    }
-
+        .map{Suggestion(it, "[$it]")}
+        .toMutableList()
     suggestions.add(Suggestion("[]", "[]", cursorOffset = 1))
-
     return suggestions
 }
+
+fun buildTemplateSuggestions(templates: Map<String, GuitarFileParsing.Template>): List<Suggestion>{
+    return templates.keys.map {tmp -> Suggestion(tmp, "$$tmp") }
+}
+
 
 fun insertSuggestion(
     content: String,
@@ -139,39 +184,17 @@ fun insertSuggestion(
     return content.substring(0, cursorPos) + suggestion.insertText + content.substring(cursorPos)
 }
 
-fun convertSpacesToDashesInTabs(content: String): String {
-    val lines = content.split("\n").toMutableList()
-    var i = 0
-
-    while (i < lines.size) {
-        if (lines[i].trim() == "```") {
-            i++
-            while (i < lines.size && lines[i].trim() != "```") {
-                if (lines[i].startsWith("-")) {
-                    lines[i] = lines[i].replace(' ', '-')
-                }
-                i++
-            }
-        }
-        i++
-    }
-
-    return lines.joinToString("\n")
-}
-
 fun normalizeTabBlocks(content: String): String {
     val lines = content.split("\n").toMutableList()
     var i = 0
 
     while (i < lines.size) {
-        if (lines[i].trim() == "```") {
+        if (lines[i].startsWith("#tab ")) {
             i++
             val tabLineIndices = mutableListOf<Int>()
 
-            while (i < lines.size && lines[i].trim() != "```") {
-                if (lines[i].startsWith("-")) {
-                    tabLineIndices.add(i)
-                }
+            while (i < lines.size && lines[i].trim() != "#end") {
+                tabLineIndices.add(i)
                 i++
             }
 

@@ -71,7 +71,7 @@ fun SongBrowserView(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
-                .padding(12.dp, 40.dp, 12.dp, 16.dp),
+                .padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
