@@ -86,6 +86,24 @@ fun createChordBlock(positions: List<Int>, fretsByPosition: Map<Int, List<Pair<I
 @Composable
 fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
     val cleanLines = tabsLines.map { it.removePrefix("-") }
+
+    if (cleanLines.size != 6) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(Color(0xFFF5F5F5), shape = RoundedCornerShape(8.dp))
+                .padding(vertical = 12.dp, horizontal = 12.dp)
+        ) {
+            Text(
+                text = "Error: Guitar tabs must have exactly 6 strings (found ${cleanLines.size})",
+                fontSize = 12.sp,
+                color = Color(0xFFCC0000),
+                modifier = Modifier.padding(8.dp)
+            )
+        }
+        return
+    }
+
     val fretsByPosition = mutableMapOf<Int, MutableList<Pair<Int, Char>>>()
 
     cleanLines.forEachIndexed { lineIndex, line ->
