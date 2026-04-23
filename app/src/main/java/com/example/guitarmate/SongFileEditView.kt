@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -81,33 +79,33 @@ fun FileContentsEditView(
             }
         }
 
-        TextField(
-            value = textFieldValue,
-            onValueChange = { newValue ->
-                val shouldNormalize = newValue.text.length > textFieldValue.text.length
-                val content = if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
-                val newCursorPos = newValue.selection.start
-                textFieldValue = TextFieldValue(
-                    content,
-                    TextRange(newCursorPos.coerceAtMost(content.length))
-                )
-                onContentChange(content)
-            },
-            textStyle = androidx.compose.ui.text.TextStyle(
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                color = Color(0xFF555555)
-            ),
+        SelectionContainer(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            colors = TextFieldDefaults.colors(
-                unfocusedContainerColor = Color.White,
-                focusedContainerColor = Color.White,
-                unfocusedIndicatorColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent
+                .weight(1f)
+        ) {
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = { newValue ->
+                    val shouldNormalize = newValue.text.length > textFieldValue.text.length
+                    val content = if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
+                    val newCursorPos = newValue.selection.start
+                    textFieldValue = TextFieldValue(
+                        content,
+                        TextRange(newCursorPos.coerceAtMost(content.length))
+                    )
+                    onContentChange(content)
+                },
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    color = Color(0xFF555555)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp, 3.dp)
             )
-        )
+        }
     }
 }
 
