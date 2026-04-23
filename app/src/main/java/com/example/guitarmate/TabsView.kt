@@ -116,6 +116,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
     val chordBlocks = identifyChordBlocks(fretsByPosition)
     val scrollState = rememberScrollState()
+    val maxLineWidth = maxOf(cleanLines.maxOfOrNull { it.length } ?: 0, 1) * 24
 
     Column(
         modifier = modifier
@@ -162,7 +163,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                 }
 
                 tabsLines.forEachIndexed { lineIndex, line ->
-                    TabsStringLine(line, lineIndex, fretsByPosition)
+                    TabsStringLine(line, lineIndex, fretsByPosition, maxLineWidth)
                 }
             }
 
@@ -214,13 +215,14 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 fun TabsStringLine(
     line: String,
     lineIndex: Int = 0,
-    fretsByPosition: Map<Int, List<Pair<Int, Char>>> = emptyMap()
+    fretsByPosition: Map<Int, List<Pair<Int, Char>>> = emptyMap(),
+    maxLineWidth: Int = 0
 ) {
     val cleanLine = line.removePrefix("-")
     val hasNotes = cleanLine.any { it != ' ' && it != '-' }
     val lineHeight = if (hasNotes) 24.dp else 10.dp
     val lineColor = if (hasNotes) Color(0xFF222222) else Color(0xFFDDDDDD)
-    val lineWidth = maxOf((cleanLine.length * 24).dp, 1.dp)
+    val lineWidth = if (maxLineWidth > 0) maxLineWidth.dp else maxOf((cleanLine.length * 24).dp, 1.dp)
 
     Box(
         modifier = Modifier
