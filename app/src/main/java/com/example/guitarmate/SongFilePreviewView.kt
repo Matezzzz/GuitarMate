@@ -57,9 +57,7 @@ fun parseFileContent(fileContents: String): ParsedContent {
                 i++
                 val tabLines = mutableListOf<String>()
                 while (i < lines.size && !lines[i].startsWith("#end")) {
-                    if (lines[i].startsWith("-")) {
-                        tabLines.add(lines[i])
-                    }
+                    tabLines.add(lines[i])
                     i++
                 }
                 if (tabLines.isNotEmpty()) {
@@ -121,7 +119,11 @@ fun expandTemplateReference(reference: String, templates: Map<String, Template>)
 
     return when {
         allTabs -> {
-            val tabLines = resolvedTemplates.flatMap { (it as Template.TabTemplate).lines }
+            val tabLinesAll = resolvedTemplates.map { (it as Template.TabTemplate).lines }
+
+            val tabLines = MutableList(6){""}
+            tabLinesAll.forEach { it.withIndex().forEach {(i, value) -> tabLines[i] += value} }
+
             Result.success(ContentElement.TabBlock(tabLines))
         }
         allRegular -> {

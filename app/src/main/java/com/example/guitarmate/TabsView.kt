@@ -85,9 +85,7 @@ fun createChordBlock(positions: List<Int>, fretsByPosition: Map<Int, List<Pair<I
 
 @Composable
 fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
-    val cleanLines = tabsLines.map { it.removePrefix("-") }
-
-    if (cleanLines.size != 6) {
+    if (tabsLines.size != 6) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
@@ -95,7 +93,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
                 .padding(vertical = 12.dp, horizontal = 12.dp)
         ) {
             Text(
-                text = "Error: Guitar tabs must have exactly 6 strings (found ${cleanLines.size})",
+                text = "Error: Guitar tabs must have exactly 6 strings (found ${tabsLines.size})",
                 fontSize = 12.sp,
                 color = Color(0xFFCC0000),
                 modifier = Modifier.padding(8.dp)
@@ -106,7 +104,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
     val fretsByPosition = mutableMapOf<Int, MutableList<Pair<Int, Char>>>()
 
-    cleanLines.forEachIndexed { lineIndex, line ->
+    tabsLines.forEachIndexed { lineIndex, line ->
         line.withIndex().forEach { (charPos, fret) ->
             if (fret != ' ' && fret != '-') {
                 fretsByPosition.getOrPut(charPos) { mutableListOf() }.add(lineIndex to fret)
@@ -116,7 +114,7 @@ fun TabsPreviewView(tabsLines: List<String>, modifier: Modifier = Modifier) {
 
     val chordBlocks = identifyChordBlocks(fretsByPosition)
     val scrollState = rememberScrollState()
-    val maxLineWidth = maxOf(cleanLines.maxOfOrNull { it.length } ?: 0, 1) * 24
+    val maxLineWidth = maxOf(tabsLines.maxOfOrNull { it.length } ?: 0, 1) * 24
 
     Column(
         modifier = modifier
@@ -218,11 +216,10 @@ fun TabsStringLine(
     fretsByPosition: Map<Int, List<Pair<Int, Char>>> = emptyMap(),
     maxLineWidth: Int = 0
 ) {
-    val cleanLine = line.removePrefix("-")
-    val hasNotes = cleanLine.any { it != ' ' && it != '-' }
+    val hasNotes = line.any { it != ' ' && it != '-' }
     val lineHeight = if (hasNotes) 24.dp else 10.dp
     val lineColor = if (hasNotes) Color(0xFF222222) else Color(0xFFDDDDDD)
-    val lineWidth = if (maxLineWidth > 0) maxLineWidth.dp else maxOf((cleanLine.length * 24).dp, 1.dp)
+    val lineWidth = if (maxLineWidth > 0) maxLineWidth.dp else maxOf((line.length * 24).dp, 1.dp)
 
     Box(
         modifier = Modifier
@@ -238,7 +235,7 @@ fun TabsStringLine(
         )
 
         if (hasNotes) {
-            cleanLine.withIndex().forEach { (charPos, fret) ->
+            line.withIndex().forEach { (charPos, fret) ->
                 if (fret == ' ' || fret == '-') { return@forEach }
 
                 val offsetDp = (charPos * 24).dp
