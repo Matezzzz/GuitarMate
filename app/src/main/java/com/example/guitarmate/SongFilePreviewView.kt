@@ -237,42 +237,63 @@ fun RenderTextLineWithReferences(
     }
 }
 
+enum class TokenType { TEXT, CHORD, STRUM }
+data class LineToken(val text: String, val type: TokenType)
+
+fun strumSymbol(type: String) = when (type) {
+    "d" -> "↓"
+    "u" -> "↑"
+    "t" -> "●"
+    else -> type
+}
+
 @Composable
 fun RenderLineWithChords(line: String, onChordClick: (String) -> Unit = {}) {
-    val chordPattern = Regex("\\[([^]]+)]")
+    val tokenPattern = Regex("\\[([^]]+)]|/(d|u|t)")
 
     Column(modifier = Modifier.padding(vertical = 2.dp)) {
-        val parts = mutableListOf<Pair<String, Boolean>>()
+        val parts = mutableListOf<LineToken>()
         var lastEnd = 0
 
-        chordPattern.findAll(line).forEach { match ->
+        tokenPattern.findAll(line).forEach { match ->
             if (match.range.first > lastEnd) {
-                parts.add(Pair(line.substring(lastEnd, match.range.first), false))
+                parts.add(LineToken(line.substring(lastEnd, match.range.first), TokenType.TEXT))
             }
-            parts.add(Pair(match.groupValues[1], true))
+            when {
+                match.groupValues[1].isNotEmpty() -> parts.add(LineToken(match.groupValues[1], TokenType.CHORD))
+                match.groupValues[2].isNotEmpty() -> parts.add(LineToken(match.groupValues[2], TokenType.STRUM))
+            }
             lastEnd = match.range.last + 1
         }
 
         if (lastEnd < line.length) {
-            parts.add(Pair(line.substring(lastEnd), false))
+            parts.add(LineToken(line.substring(lastEnd), TokenType.TEXT))
         }
 
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            parts.forEach { (text, isChord) ->
-                if (isChord) {
-                    Text(
-                        text = prepareChord(text),
+            parts.forEach { token ->
+                when (token.type) {
+                    TokenType.CHORD -> Text(
+                        text = prepareChord(token.text),
                         fontSize = 13.sp,
                         color = Color(0xFF0066CC),
                         fontFamily = FontFamily.Monospace,
                         modifier = Modifier
                             .background(Color(0xFFE8F0FF), shape = RoundedCornerShape(3.dp))
                             .padding(horizontal = 4.dp, vertical = 2.dp)
-                            .clickable { onChordClick(text) }
+                            .clickable { onChordClick(token.text) }
                     )
-                } else {
-                    Text(
-                        text = text,
+                    TokenType.STRUM -> Text(
+                        text = strumSymbol(token.text),
+                        fontSize = 13.sp,
+                        color = Color(0xFFCC0000),
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier
+                            .background(Color(0xFFFFEEEE), shape = RoundedCornerShape(3.dp))
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                    TokenType.TEXT -> Text(
+                        text = token.text,
                         fontSize = 14.sp,
                         color = Color(0xFF555555)
                     )
