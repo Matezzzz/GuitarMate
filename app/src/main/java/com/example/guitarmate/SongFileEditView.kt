@@ -54,7 +54,7 @@ fun FileContentsEditView(
         onContentChange(newValue.text)
     }
 
-    val scrollState = rememberScrollState();
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = modifier

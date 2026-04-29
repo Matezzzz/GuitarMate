@@ -1,12 +1,22 @@
 package com.example.guitarmate.parser
 
+import com.example.guitarmate.parser.GuitarTabParsing.parseTab
+import com.example.guitarmate.parser.GuitarTabParsing.tabFormatModifications
+
 
 object GuitarFileParsing{
     sealed class Template {
         data class TabTemplate(val lines: List<String>) : Template()
         data class RegularTemplate(val content: ParsedContents) : Template()
     }
-    data class Range(val start: Int, val length: Int)
+    data class Range(val start: Int, val length: Int){
+        fun end() : Int {
+            return start+length;
+        }
+        fun contains(x: Int): Boolean{
+            return start <= x  && x < start+length;
+        }
+    }
 
     sealed class ContentElement {
         data class NameLine(val name: String) : ContentElement()
@@ -15,16 +25,18 @@ object GuitarFileParsing{
         data class TabBlock(val range: Range, val lines: List<String>, val isTemplate: Boolean) : ContentElement()
         data class TextTemplateBlock(val range: Range, val contents: String) : ContentElement()
         data class TextLine(val range: Range, val text: String) : ContentElement()
-        data class TemplateReference(val templateList: List<String>) : ContentElement()
+        data class TemplateReference(val range: Range, val templateList: List<String>) : ContentElement()
         class BlankLine : ContentElement()
         data class Error(val message: String) : ContentElement()
     }
     data class ParsedContents(val elements: List<ContentElement>, val templates: Map<String, Template>)
 
     fun parseContents(contents: String, shouldExpandTemplates: Boolean, metadataOnly: Boolean = false): ParsedContents{
-        return parseContents(contents.split("\n"), shouldExpandTemplates, metadataOnly)
+        val result = parseInternal(contents.split("\n"),  metadataOnly)
+        return if (shouldExpandTemplates) expandTemplates(result) else result
     }
-    fun parseContents(lines: List<String>, shouldExpandTemplates: Boolean, metadataOnly: Boolean = false): ParsedContents{
+
+    private fun parseInternal(lines: List<String>, metadataOnly: Boolean = false): ParsedContents{
         val templates = mutableMapOf<String, Template>()
         val elements = mutableListOf<ContentElement>()
         var i = 0
@@ -123,7 +135,7 @@ object GuitarFileParsing{
                                         ), content
                                     )
                                 )
-                                templates[args] = Template.RegularTemplate(parseContents(contentLines, shouldExpandTemplates))
+                                templates[args] = Template.RegularTemplate(parseInternal(contentLines, metadataOnly))
                             }
                         }
                         else -> {
@@ -135,7 +147,7 @@ object GuitarFileParsing{
                 line.startsWith("$") -> {
                     if (!metadataOnly) {
                         val templateList = line.substring(1).split("$")
-                        elements.add(ContentElement.TemplateReference(templateList))
+                        elements.add(ContentElement.TemplateReference(Range(offset, line.length), templateList))
                     }
                     nextLine()
                 }
@@ -153,38 +165,45 @@ object GuitarFileParsing{
                 }
             }
         }
-
-        val result = ParsedContents(elements, templates)
-        return if (shouldExpandTemplates) expandTemplates(result) else result
+        return ParsedContents(elements, templates)
     }
 
-    fun expandTemplates(contents: ParsedContents) : ParsedContents{
+    fun expandTemplates(contents: ParsedContents) : ParsedContents {
         return ParsedContents(contents.elements.flatMap { elem ->
-            when (elem){
+            when (elem) {
                 is ContentElement.TemplateReference -> {
                     val templates = elem.templateList.map { contents.templates[it] }
-                    if (templates.any {it == null}) {
+                    if (templates.any { it == null }) {
                         return@flatMap listOf(ContentElement.Error("Template name was not found"))
                     }
-                    if (templates.size == 1){
+                    if (templates.size == 1) {
                         val template = templates[0]
-                        if (template is Template.RegularTemplate){
+                        if (template is Template.RegularTemplate) {
                             return@flatMap template.content.elements
                         } else if (template is Template.TabTemplate) {
-                            return@flatMap listOf(ContentElement.TabBlock(Range(0,0), template.lines, false))
+                            return@flatMap listOf(
+                                ContentElement.TabBlock(
+                                    Range(0, 0),
+                                    template.lines,
+                                    false
+                                )
+                            )
                         }
                     } else {
-                        if (!templates.all {it is Template.TabTemplate}) {
+                        if (!templates.all { it is Template.TabTemplate }) {
                             return@flatMap listOf(ContentElement.Error("Using non-tab templates in a line with multiple templates is not supported"))
                         }
                         return@flatMap listOf(
-                            ContentElement.TabBlock(Range(0, 0),
+                            ContentElement.TabBlock(
+                                Range(0, 0),
                                 mergeTabBlocks(templates.map { (it as Template.TabTemplate).lines }),
-                                false)
+                                false
+                            )
                         )
                     }
                     return@flatMap listOf(elem)
                 }
+
                 else -> return@flatMap listOf(elem)
             }
         }, contents.templates)
@@ -194,6 +213,18 @@ object GuitarFileParsing{
         val result = MutableList(6){""}
         tabBlockLines.forEach { tabBlock -> tabBlock.forEachIndexed {i, line -> result[i] += line }}
         return result
+    }
+
+    // Get a list of modifications required so text would be formatted correctly
+    fun formattingModifications(contents: ParsedContents): List<GuitarTabParsing.Modification>{
+        return contents.elements.flatMap{x -> formatElement(x)}
+    }
+
+    private fun formatElement(elem: ContentElement): List<GuitarTabParsing.Modification>{
+        return when (elem){
+            is ContentElement.TabBlock -> tabFormatModifications(parseTab(elem.lines, elem.range.start))
+            else -> emptyList()
+        }
     }
 }
 
