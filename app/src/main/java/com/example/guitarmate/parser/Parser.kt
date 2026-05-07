@@ -10,11 +10,8 @@ object GuitarFileParsing{
         data class RegularTemplate(val content: ParsedContents) : Template()
     }
     data class Range(val start: Int, val length: Int){
-        fun end() : Int {
-            return start+length;
-        }
         fun contains(x: Int): Boolean{
-            return start <= x  && x < start+length;
+            return start <= x && x < start+length;
         }
     }
 
@@ -22,6 +19,7 @@ object GuitarFileParsing{
         data class NameLine(val name: String) : ContentElement()
         data class AuthorLine(val author: String): ContentElement()
         data class CapoLine(val capo: Int) : ContentElement()
+        data class HeaderLine(val header: String) : ContentElement()
         data class TabBlock(val range: Range, val lines: List<String>, val isTemplate: Boolean) : ContentElement()
         data class TextTemplateBlock(val range: Range, val contents: String) : ContentElement()
         data class TextLine(val range: Range, val text: String) : ContentElement()
@@ -47,7 +45,7 @@ object GuitarFileParsing{
             i++
             if (i >= lines.size) return false
             line = lines[i]
-            offset += lines[i].length + 1
+            offset += lines[i-1].length + 1
             return true
         }
 
@@ -77,12 +75,16 @@ object GuitarFileParsing{
                             }
                             nextLine()
                         }
+                        "header" -> {
+                            elements.add(ContentElement.HeaderLine(args))
+                            nextLine()
+                        }
                         "tab" -> {
                             if (metadataOnly) {
                                 nextLine()
                                 continue
                             }
-                            val start = offset
+                            val start = offset + line.length + 1
                             val tabLines = mutableListOf<String>()
                             while (nextLine() && !line.startsWith("#end")) {
                                 tabLines.add(line)
@@ -135,7 +137,7 @@ object GuitarFileParsing{
                                         ), content
                                     )
                                 )
-                                templates[args] = Template.RegularTemplate(parseInternal(contentLines, metadataOnly))
+                                templates[args] = Template.RegularTemplate(parseInternal(contentLines, false))
                             }
                         }
                         else -> {

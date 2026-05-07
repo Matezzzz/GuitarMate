@@ -15,24 +15,41 @@ object FileFormatting{
     fun formatFileAfterEdit(oldContents: TextFieldValue, newContents: TextFieldValue) : TextFieldValue
     {
         val oldParsed = parseContents(oldContents.text, false)
-        val newParsed = parseContents(newContents.text, false);
+        val newParsed = parseContents(newContents.text, false)
 
         val modifications = mutableListOf<GuitarTabParsing.Modification>()
 
-        val deletedSomething = newContents.text.length < oldContents.text.length
-        if (deletedSomething){
+        // Did we delete a single character?
+        val simpleDeletion = newContents.text.length == oldContents.text.length - 1
+        if (simpleDeletion){
             // Check whether we deleted something inside a template/chord tag. If that was the case, delete the entire thing
-            // TODO: Chord tags.
+            val removedPosition = newContents.selection.start
+            val removedChar = oldContents.text[removedPosition]
+
+            if (removedChar == '['){
+                val closingPos = newContents.text.indexOf(']', removedPosition)
+                val length = closingPos - removedPosition
+                if (closingPos != -1 && length < 5) // length < 5 -> sanity check, do not delete huge parts of document
+                    modifications.add(GuitarTabParsing.Modification.Delete(removedPosition, length))
+            }
+            if (removedChar == ']') {
+                val openingPos = newContents.text.lastIndexOf('[', removedPosition)
+                val length = removedPosition - openingPos
+                if (openingPos != -1 && length < 5)
+                    modifications.add(GuitarTabParsing.Modification.Delete(openingPos, length))
+            }
             oldParsed.elements.forEach { elem ->
                 when (elem) {
                     is GuitarFileParsing.ContentElement.TemplateReference -> {
-                        if (elem.range.contains(oldContents.selection.start)){
-                            val tmp_start = newContents.text.lastIndexOf('$', oldContents.selection.start)
-                            val tmp_end = min(
-                                newContents.text.indexOf('$', oldContents.selection.start),
-                                newContents.text.lastIndexOf('\n', oldContents.selection.start)
-                            )
-                            modifications.add(GuitarTabParsing.Modification.Delete(tmp_start, tmp_end))
+                        if (elem.range.contains(removedPosition)){
+                            val tmpStart = newContents.text.lastIndexOf('$', removedPosition)
+
+                            var tmpEnd = newContents.text.indexOfAny(charArrayOf('\n', '$'), removedPosition)
+                            if (tmpEnd == -1)
+                                tmpEnd = newContents.text.length
+                            val length = tmpEnd - tmpStart
+
+                            modifications.add(GuitarTabParsing.Modification.Delete(tmpStart, length))
                         }
                     }
                     else -> {}
@@ -58,7 +75,7 @@ object FileFormatting{
                     if (cursorPos > pos) cursorPos += modification.contents.length
                 }
                 is GuitarTabParsing.Modification.Delete -> {
-                    val pos = modification.position + modification.length
+                    val pos = modification.position + modificationDelta
                     newText = newText.substring(0, pos) + newText.substring(pos+modification.length)
                     modificationDelta -= modification.length
                     if (cursorPos > pos) cursorPos -= modification.length

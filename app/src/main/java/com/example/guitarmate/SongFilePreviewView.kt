@@ -26,7 +26,7 @@ fun FileContentsPreviewView(
     modifier: Modifier = Modifier,
     onChordClick: (String) -> Unit = {}
 ) {
-    val parsed = GuitarFileParsing.parseContents(fileContents.split("\n"), true)
+    val parsed = GuitarFileParsing.parseContents(fileContents, true)
     ParsedGuitarFilePreview(parsed, modifier, onChordClick)
 }
 

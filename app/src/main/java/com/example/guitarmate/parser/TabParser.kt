@@ -11,7 +11,7 @@ object GuitarTabParsing{
     }
 
     fun parseTab(lines: List<String>, tabOffset: Int): ParsedTab{
-        var offset = 0;
+        var offset = 0
         val tabLines = lines.map {
             val o = offset
             offset += it.length + 1
@@ -33,7 +33,7 @@ object GuitarTabParsing{
         if (minLength == maxLength - 1){
             // Two options here:
             // a) count(maxLength) == 1, count(minLength) == rest. This means we'd want to pad the remaining lines,
-            // b) count(maxLength) > 1. This means we want to delete - the user likely got here by deleting 2 characters from a larger tab
+            // b) count(maxLength) > 1. We are in an in-between state, do nothing.
             val maxLengthCount = lineLengths.count { it == maxLength }
             if (maxLengthCount == 1){
                 // We will be padding!
@@ -43,18 +43,6 @@ object GuitarTabParsing{
                             Modification.Insert(
                                 line.offset + minLength,
                                 "-"
-                            )
-                        )
-                    }
-                }
-            } else {
-                // We want to delete
-                tab.lines.forEach { line ->
-                    if (line.line.length == maxLength) {
-                        modifications.add(
-                            Modification.Delete(
-                                line.offset + minLength,
-                                1
                             )
                         )
                     }
