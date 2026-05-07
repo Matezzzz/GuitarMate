@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.guitarmate.parser.FileFormatting.formatFileAfterEdit
 import com.example.guitarmate.parser.GuitarFileParsing
 
 @Composable
@@ -54,7 +55,7 @@ fun FileContentsEditView(
         onContentChange(newValue.text)
     }
 
-    val scrollState = rememberScrollState();
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = modifier
@@ -85,14 +86,8 @@ fun FileContentsEditView(
             BasicTextField(
                 value = textFieldValue,
                 onValueChange = { newValue ->
-                    val shouldNormalize = newValue.text.length > textFieldValue.text.length
-                    val content =
-                        if (shouldNormalize) normalizeTabBlocks(newValue.text) else newValue.text
-                    textFieldValue = TextFieldValue(
-                        content,
-                        newValue.selection
-                    )
-                    onContentChange(content)
+                    textFieldValue = formatFileAfterEdit(textFieldValue, newValue)
+                    onContentChange(textFieldValue.text)
                 },
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = FontFamily.Monospace,
@@ -165,9 +160,9 @@ fun buildChordSuggestions(fileContents: String): List<Suggestion> {
     val suggestions = chordRegex.findAll(fileContents)
         .map { it.groupValues[1] }
         .distinct()
-        .map{Suggestion(it, "[$it]")}
+        .map{Suggestion(it, "[$it] ")}
         .toMutableList()
-    suggestions.add(Suggestion("[]", "[]", cursorOffset = 1))
+    suggestions.add(Suggestion("[]", "[] ", cursorOffset = 1))
     return suggestions
 }
 

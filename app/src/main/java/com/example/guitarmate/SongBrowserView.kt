@@ -39,10 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
 import java.io.File
 
 @Composable
@@ -51,6 +55,7 @@ fun SongBrowserView(
     onFileOpen: (filename: String, contents: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val songFiles = songsDir.listFiles()
     if (songFiles == null) return
 
@@ -115,6 +120,8 @@ fun SongBrowserView(
                         onClick = {
                             if (selectedFiles.contains(filename)) {
                                 selectedFiles = selectedFiles - filename
+                            } else if (selectedFiles.isNotEmpty()) {
+                                selectedFiles = selectedFiles + filename
                             } else {
                                 try {
                                     val contents = File(songsDir, filename).readBytes().decodeToString()
@@ -136,28 +143,42 @@ fun SongBrowserView(
                 .padding(horizontal = 12.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(
-                onClick = { showNewSongDialog = true },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("New Song")
-            }
-            Button(
-                onClick = {
-                    selectedFiles.forEach { filename ->
-                        try {
-                            File(songsDir, filename).delete()
-                        } catch (e: Exception) {
-                            e.printStackTrace()
+            // Nothing selected: Allow creating new songs
+            if (selectedFiles.isEmpty()) {
+                Button(
+                    onClick = { showNewSongDialog = true },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("New Song")
+                }
+            // Context menu when files are selected
+            } else {
+                Button(
+                    onClick = {
+                        //if (selectedFiles.size == 1) {
+                            exportSongs(context, songsDir, selectedFiles.toList())
+                        //}
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Export")
+                }
+                Button(
+                    onClick = {
+                        selectedFiles.forEach { filename ->
+                            try {
+                                File(songsDir, filename).delete()
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                            }
                         }
-                    }
-                    files = songsDir.listFiles()?.map { it.name }?.sorted() ?: emptyList()
-                    selectedFiles = emptySet()
-                },
-                enabled = selectedFiles.isNotEmpty(),
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Delete selected")
+                        files = songsDir.listFiles()?.map { it.name }?.sorted() ?: emptyList()
+                        selectedFiles = emptySet()
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Delete")
+                }
             }
         }
     }
@@ -372,9 +393,9 @@ private fun NewSongDialog(
                                 }
 
                                 val contents = buildString {
-                                    appendLine("#Name:$songName")
-                                    appendLine("#Artist:$artistName")
-                                    appendLine("#")
+                                    appendLine("#name $songName")
+                                    appendLine("#artist $artistName")
+                                    appendLine("#capo 0")
                                 }
 
                                 try {
@@ -399,5 +420,37 @@ private fun NewSongDialog(
         if (!isVisible) {
             onDismiss()
         }
+    }
+}
+
+private fun exportSongs(
+    context: android.content.Context,
+    songsDir: File,
+    filenames: List<String>
+) {
+    try {
+        val uris: List<Uri> = filenames
+            .map {it -> File(songsDir, it)}
+            .filter { it.exists() }
+            .map { FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                it
+            ) }
+
+        if (uris.isEmpty()) return
+
+        val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "text/plain"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            putExtra(Intent.EXTRA_SUBJECT, "Songs")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val shareIntent = Intent.createChooser(intent, "Share songs")
+        context.startActivity(shareIntent)
+
+    } catch (e: Exception) {
+        e.printStackTrace()
     }
 }

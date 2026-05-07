@@ -10,6 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.guitarmate.RenderLineWithChords
@@ -35,8 +37,22 @@ fun ParsedGuitarFilePreview(
                     if (!element.isTemplate)
                         TabsPreviewView(element.lines)
                 }
+                is GuitarFileParsing.ContentElement.HeaderLine -> {
+                    Text(
+                        text=element.header,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
                 is GuitarFileParsing.ContentElement.TextLine -> {
                     RenderLineWithChords(element.text, onChordClick)
+                }
+                is GuitarFileParsing.ContentElement.BlankLine -> {
+                    Text(
+                        text=" ",
+                        fontSize=12.sp
+                    )
                 }
                 is GuitarFileParsing.ContentElement.Error -> {
                     Text(

@@ -189,15 +189,6 @@ fun PresentActivity(
     modifier: Modifier = Modifier,
     inPreviewModeDefault: Boolean = true
 ) {
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            window.statusBarColor = Color.Transparent.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = true
-        }
-    }
-
     var isPreviewMode by remember { mutableStateOf(inPreviewModeDefault) }
     var selectedChord by remember { mutableStateOf<String?>(null) }
     var currentContents by remember { mutableStateOf(fileContents) }
