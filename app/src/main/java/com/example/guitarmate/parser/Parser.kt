@@ -11,7 +11,7 @@ object GuitarFileParsing{
     }
     data class Range(val start: Int, val length: Int){
         fun contains(x: Int): Boolean{
-            return start <= x && x < start+length;
+            return start <= x && x < start+length
         }
     }
 
@@ -20,7 +20,7 @@ object GuitarFileParsing{
         data class AuthorLine(val author: String): ContentElement()
         data class CapoLine(val capo: Int) : ContentElement()
         data class HeaderLine(val header: String) : ContentElement()
-        data class TabBlock(val range: Range, val lines: List<String>, val isTemplate: Boolean) : ContentElement()
+        data class TabBlock(val range: Range, val name: String, val lines: List<String>, val isTemplate: Boolean) : ContentElement()
         data class TextTemplateBlock(val range: Range, val contents: String) : ContentElement()
         data class TextLine(val range: Range, val text: String) : ContentElement()
         data class TemplateReference(val range: Range, val templateList: List<String>) : ContentElement()
@@ -98,6 +98,7 @@ object GuitarFileParsing{
                             elements.add(
                                 ContentElement.TabBlock(
                                     Range(start, end - start),
+                                    args,
                                     tabLines,
                                     isTemplate
                                 )
@@ -140,18 +141,18 @@ object GuitarFileParsing{
                                 templates[args] = Template.RegularTemplate(parseInternal(contentLines, false))
                             }
                         }
+                        "template" -> {
+                            if (!metadataOnly) {
+                                val templateList = args.trimEnd().split(" ")
+                                elements.add(ContentElement.TemplateReference(Range(offset, line.length), templateList))
+                            }
+                            nextLine()
+                        }
                         else -> {
                             elements.add(ContentElement.Error("Invalid command: $line"))
                             nextLine()
                         }
                     }
-                }
-                line.startsWith("$") -> {
-                    if (!metadataOnly) {
-                        val templateList = line.substring(1).split("$")
-                        elements.add(ContentElement.TemplateReference(Range(offset, line.length), templateList))
-                    }
-                    nextLine()
                 }
                 line.isBlank() -> {
                     if (!metadataOnly){
@@ -186,6 +187,7 @@ object GuitarFileParsing{
                             return@flatMap listOf(
                                 ContentElement.TabBlock(
                                     Range(0, 0),
+                                    elem.templateList[0],
                                     template.lines,
                                     false
                                 )
@@ -198,6 +200,7 @@ object GuitarFileParsing{
                         return@flatMap listOf(
                             ContentElement.TabBlock(
                                 Range(0, 0),
+                                "",
                                 mergeTabBlocks(templates.map { (it as Template.TabTemplate).lines }),
                                 false
                             )

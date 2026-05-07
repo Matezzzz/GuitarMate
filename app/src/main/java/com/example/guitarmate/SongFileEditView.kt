@@ -148,6 +148,8 @@ fun SuggestionsContainer(suggestions: List<Suggestion>, foregroundColor: Color, 
 fun buildBasicSuggestions(): List<Suggestion> {
     return listOf(
         Suggestion("🎸 Tab", "#tab\n\n\n\n\n\n\n#end"),
+        Suggestion("Template", "#template "),
+        Suggestion("Header", "#header "),
         Suggestion("↓", "/d"),
         Suggestion("↑", "/u"),
         Suggestion("○", "/t")
@@ -167,7 +169,7 @@ fun buildChordSuggestions(fileContents: String): List<Suggestion> {
 }
 
 fun buildTemplateSuggestions(templates: Map<String, GuitarFileParsing.Template>): List<Suggestion>{
-    return templates.keys.map {tmp -> Suggestion(tmp, "$$tmp") }
+    return templates.keys.map {tmp -> Suggestion(tmp, "$tmp ") }
 }
 
 
@@ -177,31 +179,4 @@ fun insertSuggestion(
     suggestion: Suggestion
 ): String {
     return content.substring(0, cursorPos) + suggestion.insertText + content.substring(cursorPos)
-}
-
-fun normalizeTabBlocks(content: String): String {
-    val lines = content.split("\n").toMutableList()
-    var i = 0
-
-    while (i < lines.size) {
-        if (lines[i].startsWith("#tab ")) {
-            i++
-            val tabLineIndices = mutableListOf<Int>()
-
-            while (i < lines.size && lines[i].trim() != "#end") {
-                tabLineIndices.add(i)
-                i++
-            }
-
-            if (tabLineIndices.isNotEmpty()) {
-                val maxLen = tabLineIndices.maxOf { lines[it].length }
-                for (idx in tabLineIndices) {
-                    lines[idx] = lines[idx].padEnd(maxLen, '-')
-                }
-            }
-        }
-        i++
-    }
-
-    return lines.joinToString("\n")
 }

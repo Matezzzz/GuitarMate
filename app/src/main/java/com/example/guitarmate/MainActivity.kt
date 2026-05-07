@@ -1,11 +1,9 @@
 package com.example.guitarmate
 
-import android.app.Activity
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.view.WindowCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,9 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
@@ -154,12 +149,60 @@ fun MainApp(modifier: Modifier = Modifier) {
 }
 
 
+val testFile: String = """
+    #name Here Comes The Sun
+    #artist Beatles
+    #capo 7
+
+    #tab openD
+    22-02-20-
+    3-3--3--3
+    2--------
+    0--------
+    ---------
+    ---------
+    #end
+
+    #tab openGA1
+    3-0-0---0
+    03-32023-
+    0---0----
+    0---2----
+    2---0----
+    3--------
+    #end
+
+    #tab openGA2
+    -20-0
+    0--32
+    0---0
+    0---2
+    2---0
+    3----
+    #end
+
+    ${'$'}openD${'$'}openGA1
+    ${'$'}openD${'$'}openGA2
+
+    (Chorus)
+
+    [D]/d Here comes the sun, doo doo doo doo
+    [G]/d Here comes the sun, [E7]/d and I say,
+    [D]/d It's alright
+""".trimIndent()
+
+
+
+
+
+
+
 @Composable
 @Preview(name="Edit")
 fun EditPreview(){
     PresentActivity(
         filename = "example.gmd",
-        fileContents = "#name test\n#artist test\n[D] Test",
+        fileContents = testFile,
         onBack = {},
         onFileContentsChanged = {},
         onSave = { _, _ -> }
@@ -171,7 +214,7 @@ fun EditPreview(){
 fun PreviewModePreview(){
     PresentActivity(
         filename = "example.gmd",
-        fileContents = "#name test\n#artist test\n[D] Test",
+        fileContents = testFile,
         onBack = {},
         onFileContentsChanged = {},
         onSave = { _, _ -> }

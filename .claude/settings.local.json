@@ -10,7 +10,8 @@
       "Bash(rtk ls *)",
       "Bash(rtk read *)",
       "Bash(rtk git *)",
-      "Bash(rtk git commit -m ' *)"
+      "Bash(rtk git commit -m ' *)",
+      "Bash(git add *)"
     ]
   }
 }

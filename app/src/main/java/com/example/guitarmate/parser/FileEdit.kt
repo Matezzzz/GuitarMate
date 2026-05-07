@@ -4,10 +4,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.guitarmate.parser.GuitarFileParsing.formattingModifications
 import com.example.guitarmate.parser.GuitarFileParsing.parseContents
-import kotlin.math.min
 
 object FileFormatting{
-    // Two steps:
+    // Three steps:
     // a) Check for old vs new, based on cursor pos. This should remove template names, and open brackets.
     // b) Reformat tabs. This can be done only by reformatting the new document
     // c) Combine modifications that would be produced by both steps. Apply them to the new text to get the final result.
@@ -42,9 +41,9 @@ object FileFormatting{
                 when (elem) {
                     is GuitarFileParsing.ContentElement.TemplateReference -> {
                         if (elem.range.contains(removedPosition)){
-                            val tmpStart = newContents.text.lastIndexOf('$', removedPosition)
+                            val tmpStart = newContents.text.lastIndexOfAny(charArrayOf(' ', '\n'), removedPosition)
 
-                            var tmpEnd = newContents.text.indexOfAny(charArrayOf('\n', '$'), removedPosition)
+                            var tmpEnd = newContents.text.indexOfAny(charArrayOf('\n', ' '), removedPosition)
                             if (tmpEnd == -1)
                                 tmpEnd = newContents.text.length
                             val length = tmpEnd - tmpStart
@@ -82,6 +81,6 @@ object FileFormatting{
                 }
             }
         }
-        return TextFieldValue(newText, TextRange(cursorPos))
+        return TextFieldValue(newText, TextRange(cursorPos, cursorPos + newContents.selection.length))
     }
 }
